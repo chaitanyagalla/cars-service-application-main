@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { z } from 'zod';
 import { prisma } from '@/lib/db';
+import { loginSchema } from '@/lib/validation';
 import { ADMIN_SESSION_SECONDS, createAdminToken } from '@/lib/admin-jwt';
 import { verifyPassword } from '@/lib/passwords';
 import {
@@ -16,12 +16,9 @@ import {
 } from '@/lib/security';
 
 export const runtime = 'nodejs';
-const credentials = z
-  .object({
-    email: z.string().trim().toLowerCase().pipe(z.email().max(255)),
-    password: z.string().min(1).max(128),
-  })
-  .strict();
+// The form shows field messages before sending; here any bad input is a generic failure,
+// so the response never hints at which part of the credentials was wrong.
+const credentials = loginSchema.strict();
 
 export async function POST(req: NextRequest) {
   if (!sameOrigin(req)) return jsonError('Invalid origin', 403);

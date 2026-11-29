@@ -1,10 +1,11 @@
 export type AdminRow = Record<string, any>;
 import type { PageInfo } from './admin-query';
+import { hasFieldErrors, parseFieldErrors, type FieldErrors } from './form-errors';
 
 export type MutationResult =
   | { kind: 'saved' }
   | { kind: 'expired' }
-  | { kind: 'rejected'; message: string }
+  | { kind: 'rejected'; message: string; fieldErrors?: FieldErrors }
   | { kind: 'unknown'; message: string };
 
 export type RefreshResult =
@@ -37,7 +38,14 @@ export async function sendAdminMutation(url: string, init: RequestInit): Promise
     if (response.ok && data && typeof data === 'object' && 'ok' in data && data.ok === true)
       return { kind: 'saved' };
     const message = errorMessage(data);
-    if (!response.ok && message) return { kind: 'rejected', message };
+    if (!response.ok && message) {
+      const fieldErrors = parseFieldErrors(
+        data && typeof data === 'object' && 'fieldErrors' in data ? data.fieldErrors : null,
+      );
+      return hasFieldErrors(fieldErrors)
+        ? { kind: 'rejected', message, fieldErrors }
+        : { kind: 'rejected', message };
+    }
     // A lost/invalid receipt does not prove that the database transaction failed.
     return { kind: 'unknown', message: unknownOutcomeMessage };
   } catch {

@@ -3,6 +3,7 @@ import { cookies } from 'next/headers';
 import { prisma } from '@/lib/db';
 import { redirect } from 'next/navigation';
 import { verifyAdminToken } from '@/lib/admin-jwt';
+import { fieldErrorsFrom, type FieldErrors } from '@/lib/form-errors';
 
 export const COOKIE =
   process.env.NODE_ENV === 'production'
@@ -101,8 +102,18 @@ export async function readJsonBody(req: Request, maxBytes: number): Promise<unkn
     reader.releaseLock();
   }
 }
-export function jsonError(message: string, status = 400) {
-  return Response.json({ error: message }, { status, headers: { 'Cache-Control': 'no-store' } });
+export function jsonError(message: string, status = 400, fieldErrors?: FieldErrors) {
+  return Response.json(fieldErrors ? { error: message, fieldErrors } : { error: message }, {
+    status,
+    headers: { 'Cache-Control': 'no-store' },
+  });
+}
+/** 422 with one message per invalid field, which the forms show beside each input. */
+export function validationError(
+  error: Parameters<typeof fieldErrorsFrom>[0],
+  message = 'Some details need fixing. Check the highlighted fields.',
+) {
+  return jsonError(message, 422, fieldErrorsFrom(error));
 }
 export const safeSlug = (s: string) => /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(s);
 export function safeImageUrl(url: string) {

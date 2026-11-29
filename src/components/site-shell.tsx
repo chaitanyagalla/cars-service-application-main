@@ -10,6 +10,8 @@ import ScrollHidingHeader from './scroll-hiding-header';
 import { LoadingCarImage } from './loading-car-image';
 import MobileFooter from './mobile-footer';
 import WhatsAppContact from './whatsapp-contact';
+import InstagramIcon from './instagram-icon';
+import { INSTAGRAM_HANDLE, INSTAGRAM_URL } from '@/lib/site-copy';
 
 export function WhatsAppIcon({ size = 24 }: { size?: number }) {
   return (
@@ -91,67 +93,95 @@ export function Footer({
       <div className="container">
         <MobileFooter settings={settings} cars={cars} locations={locations} />
         <div className="foot-grid">
-          <div>
-            <Image
-              className="logo"
-              src="/logo.jpeg"
-              alt="Universal logo"
-              width={108}
-              height={100}
-            />
-            <p>{settings.description}</p>
-            <p>
-              <Phone size={14} style={{ display: 'inline' }} /> {settings.phoneNumber}
-            </p>
-            <p>
-              <Mail size={14} style={{ display: 'inline' }} /> {settings.contactEmail}
-            </p>
-            <p>
-              <MapPin size={14} style={{ display: 'inline' }} /> {settings.address}
-            </p>
-            <p>
-              <Clock3 size={14} style={{ display: 'inline' }} /> Contact us 24/7
-            </p>
+          <div className="foot-brand">
+            <Link href="/" aria-label={`${settings.businessName} home`}>
+              <Image
+                className="logo"
+                src="/logo.jpeg"
+                alt={settings.businessName}
+                width={108}
+                height={100}
+              />
+            </Link>
+            <p className="foot-tagline">{settings.description}</p>
+            <div className="foot-social">
+              <a
+                href={`https://wa.me/${settings.whatsappNumber.replace(/\D/g, '')}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Chat with us on WhatsApp"
+              >
+                <WhatsAppIcon size={19} />
+              </a>
+              <a
+                href={INSTAGRAM_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={`Follow @${INSTAGRAM_HANDLE} on Instagram`}
+              >
+                <InstagramIcon size={18} />
+              </a>
+            </div>
           </div>
           <div>
-            <h3>Quick Links</h3>
-            {[
-              ['About Us', '/about'],
-              ['FAQ', '/faqs'],
-              ['Locations', '/locations'],
-              ['Cars', '/cars'],
-              ['Contact', '/#contact'],
-              ['Privacy Policy', '/privacy'],
-              ['Terms of Service', '/terms'],
-            ].map(([t, h]) => (
-              <Link key={h} href={h}>
-                {t}
-              </Link>
-            ))}
+            <h3>Get in touch</h3>
+            <ul className="foot-contact">
+              <li>
+                <a href={`tel:${settings.phoneNumber.replace(/\D/g, '')}`}>
+                  <Phone size={16} aria-hidden="true" />
+                  <span>{settings.phoneNumber}</span>
+                </a>
+              </li>
+              <li>
+                <a href={`mailto:${settings.contactEmail}`}>
+                  <Mail size={16} aria-hidden="true" />
+                  <span>{settings.contactEmail}</span>
+                </a>
+              </li>
+              <li>
+                <a href={settings.mapsUrl} target="_blank" rel="noopener noreferrer">
+                  <MapPin size={16} aria-hidden="true" />
+                  <span>{settings.address}</span>
+                </a>
+              </li>
+              <li>
+                <span>
+                  <Clock3 size={16} aria-hidden="true" />
+                  <span>Contact us 24/7</span>
+                </span>
+              </li>
+            </ul>
           </div>
           <div>
-            <h3>Our Cars</h3>
-            {cars.slice(0, 14).map((c) => (
-              <Link key={c.slug} href={`/cars/${c.slug}`}>
-                {c.name}
-              </Link>
-            ))}
+            <h3>Our cars</h3>
+            <ul className="foot-links">
+              {cars.slice(0, 14).map((c) => (
+                <li key={c.slug}>
+                  <Link href={`/cars/${c.slug}`}>{c.name}</Link>
+                </li>
+              ))}
+            </ul>
           </div>
           <div>
-            <h3>Service Areas</h3>
-            {locations.map((l) => (
-              <Link href="/locations" key={l.name}>
-                {l.name}
-              </Link>
-            ))}
+            <h3>Service areas</h3>
+            <ul className="foot-chips">
+              {locations.map((l) => (
+                <li key={l.name}>
+                  <Link href="/locations">{l.name}</Link>
+                </li>
+              ))}
+            </ul>
           </div>
         </div>
         <div className="footer-bottom">
-          © {new Date().getFullYear()} {settings.businessName}. Prices, availability and terms are
-          subject to confirmation.{' '}
-          <Link href="/admin/login" style={{ float: 'right' }}>
-            Staff
-          </Link>
+          <p>
+            © {new Date().getFullYear()} {settings.businessName}. Prices, availability and terms are
+            subject to confirmation.
+          </p>
+          <nav className="foot-legal" aria-label="Legal">
+            <Link href="/privacy">Privacy Policy</Link>
+            <Link href="/terms">Rental Terms</Link>
+          </nav>
         </div>
       </div>
     </footer>
@@ -216,9 +246,9 @@ export function CarCard({ car }: { car: RatedCar }) {
           </span>
         </div>
         <div className="pills">
-          <span className="pill">₹{car.deposit} Deposit</span>
-          <span className="pill">{car.includedKm} Kms</span>
-          <span className="pill">Permit: confirm terms</span>
+          <span className="pill">{car.includedKm} km/day</span>
+          <span className="pill">Refundable deposit</span>
+          <span className="pill">Doorstep delivery</span>
         </div>
         <div className="card-actions">
           <Link className="btn btn-outline" href={`/cars/${car.slug}`}>

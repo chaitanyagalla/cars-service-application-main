@@ -1,5 +1,17 @@
-import 'dotenv/config';
+import { loadEnvConfig } from '@next/env';
 import { PrismaClient, CarCategory } from '@prisma/client';
+import {
+  BRAND_NAME,
+  DEFAULT_ADDRESS,
+  DEFAULT_DESCRIPTION,
+  DEFAULT_HEADLINE,
+  DEFAULT_MAPS_URL,
+  DEFAULT_PHONE,
+  DEFAULT_WHATSAPP,
+} from '../src/lib/site-copy';
+import { faqs } from './faq-content';
+// Read .env.local like Next.js does; `dotenv/config` only reads `.env`.
+loadEnvConfig(process.cwd(), process.env.NODE_ENV !== 'production');
 const p = new PrismaClient();
 const fleet: [string, string, CarCategory, number, string, string, string, boolean][] = [
   ['santro', 'Santro', 'HATCHBACK', 999, 'santro.webp', 'Petrol', 'Manual', true],
@@ -67,34 +79,21 @@ const places = [
   ['Khairathabad', 'Central Hyderabad'],
   ['Uppal', 'East Hyderabad'],
 ];
-const questions = [
-  [
-    'Is there really zero security deposit?',
-    'Our current sample fleet is configured with zero deposit. Confirm the current policy, documents, eligibility and fees with our team before payment.',
-  ],
-  [
-    'What is the kilometer limit and extra km charges?',
-    'The default plan includes 350 km. Extra km charges vary by car and are shown on its details page.',
-  ],
-  [
-    'What are the extra hour charges?',
-    'Extra hours are charged at the rate displayed on each car page.',
-  ],
-  [
-    'How can I book a car?',
-    'Select a car, click Book on WhatsApp, and send the prefilled message. You can also submit travel details to save an inquiry.',
-  ],
-  [
-    'Is fuel included in the rental cost?',
-    'Fuel is not included unless your final quotation explicitly says otherwise.',
-  ],
-  [
-    'Can I book a car for an airport pickup?',
-    'Contact us to check delivery availability at Rajiv Gandhi International Airport.',
-  ],
-];
 async function main() {
-  await p.siteSettings.upsert({ where: { id: 'main' }, update: {}, create: { id: 'main' } });
+  await p.siteSettings.upsert({
+    where: { id: 'main' },
+    update: {},
+    create: {
+      id: 'main',
+      businessName: BRAND_NAME,
+      headline: DEFAULT_HEADLINE,
+      description: DEFAULT_DESCRIPTION,
+      phoneNumber: DEFAULT_PHONE,
+      whatsappNumber: DEFAULT_WHATSAPP,
+      mapsUrl: DEFAULT_MAPS_URL,
+      address: DEFAULT_ADDRESS,
+    },
+  });
   for (const [
     i,
     [slug, name, category, price, image, fuel, transmission, featured],
@@ -131,7 +130,7 @@ async function main() {
     });
   if ((await p.faq.count()) === 0)
     await p.faq.createMany({
-      data: questions.map(([question, answer], sortOrder) => ({ question, answer, sortOrder })),
+      data: faqs.map(([question, answer], sortOrder) => ({ question, answer, sortOrder })),
     });
   console.log(
     'Seeded example fleet, areas and FAQs. Images/prices are illustrative; edit before launch. No sample testimonials published.',
