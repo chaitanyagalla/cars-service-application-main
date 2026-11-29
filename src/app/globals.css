@@ -1045,6 +1045,16 @@ img {
 .fleet-dot[aria-current='true']::before {
   background: var(--gold);
 }
+/* Matches the "View All Locations" and "Read All FAQs" buttons. */
+.fleet-action {
+  position: relative;
+  margin-top: 18px;
+}
+.fleet-action .btn {
+  min-height: 44px;
+  padding: 11px 20px;
+  font-size: 14px;
+}
 .fleet-carousel .car-photo {
   border-radius: 28px 28px 0 0;
 }
@@ -3683,6 +3693,43 @@ body:has(.floating-wa-card:popover-open) .floating-wa-tooltip {
 }
 .field {
   display: block;
+}
+/* Validation message under an invalid field; the input turns red via aria-invalid. */
+.field-error {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin-top: 6px;
+  color: var(--error);
+  font-size: 13px;
+  line-height: 1.4;
+}
+.field-error svg {
+  flex: none;
+  margin-top: 2px;
+}
+.field-hint,
+.field-count {
+  display: block;
+  margin-top: 5px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.4;
+}
+.field-count {
+  text-align: right;
+}
+.booking-form .field-hint {
+  margin-top: -6px;
+}
+.required-mark {
+  color: var(--error);
+}
+.admin-form .admin-checkbox-field:has(.field-error) {
+  flex-wrap: wrap;
+}
+.admin-checkbox-field > .field-error {
+  flex-basis: 100%;
 }
 .password-field {
   position: relative;

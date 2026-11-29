@@ -1,13 +1,7 @@
 import bcrypt from 'bcryptjs';
+import { PASSWORD_MAX_BYTES, PASSWORD_MIN_LENGTH, validNewPassword } from './password-rules';
 
-export const PASSWORD_MIN_LENGTH = 11;
-export const PASSWORD_MAX_BYTES = 72;
-export function validNewPassword(password: string) {
-  return (
-    password.length >= PASSWORD_MIN_LENGTH &&
-    Buffer.byteLength(password, 'utf8') <= PASSWORD_MAX_BYTES
-  );
-}
+export { PASSWORD_MAX_BYTES, PASSWORD_MIN_LENGTH, validNewPassword };
 export function hashPassword(password: string) {
   if (!validNewPassword(password))
     throw new Error(

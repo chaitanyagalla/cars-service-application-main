@@ -1,5 +1,5 @@
 'use client';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { Button, toast } from '@heroui/react';
 import { Images, Upload } from 'lucide-react';
 import { SteeringLoader, SteeringWheel } from '@/components/steering-loader';
@@ -10,12 +10,22 @@ import { useFeedback } from '@/components/app-feedback';
 import ImageCropDialog from '@/components/image-crop-dialog';
 import { AdminGalleryUpload } from '@/components/admin-gallery-upload';
 import { AdminPagination } from '@/components/admin-pagination';
+import { FieldError } from '@/components/field-error';
 import {
   fetchAdminRows,
   sendAdminMutation,
   sessionExpiredMessage,
   type MutationResult,
 } from '@/lib/admin-requests';
+import { PhotoUploadError, uploadGalleryPhoto } from '@/lib/admin-image-uploads';
+import { adminFormSchemas, userCreateSchema, userUpdateSchema } from '@/lib/validation';
+import { PASSWORD_MAX_BYTES, PASSWORD_MIN_LENGTH } from '@/lib/password-rules';
+import {
+  fieldErrorsFrom,
+  focusFirstError,
+  hasFieldErrors,
+  type FieldErrors,
+} from '@/lib/form-errors';
 
 type Field = {
   key: string;
@@ -25,9 +35,16 @@ type Field = {
   required?: boolean;
   wide?: boolean;
   help?: string;
+  /** Short guidance shown under the input. */
+  hint?: string;
+  /** Typing limit; the schemas in lib/validation.ts are the real rules. */
+  maxLength?: number;
+  min?: number;
+  max?: number;
+  placeholder?: string;
 };
 const carFields: Field[] = [
-  { key: 'name', label: 'Car name', required: true },
+  { key: 'name', label: 'Car name', required: true, maxLength: 120, placeholder: 'Maruti Swift' },
   {
     key: 'category',
     label: 'Category',
@@ -41,21 +58,32 @@ const carFields: Field[] = [
     wide: true,
     help: 'Adds the ★ Popular badge to this car on the home page and car listings. Save Changes to apply.',
   },
-  { key: 'description', label: 'Description', kind: 'textarea', wide: true },
-  { key: 'seats', label: 'Seats', kind: 'number' },
-  { key: 'fuel', label: 'Fuel' },
-  { key: 'transmission', label: 'Transmission' },
-  { key: 'mileage', label: 'Mileage' },
-  { key: 'bootSpace', label: 'Boot space' },
-  { key: 'engine', label: 'Engine' },
-  { key: 'price12h', label: '12-hour price ₹', kind: 'number' },
-  { key: 'priceDay', label: '24-hour price ₹', kind: 'number', required: true },
-  { key: 'price3Days', label: '3-day price ₹', kind: 'number' },
-  { key: 'priceWeek', label: 'Weekly price ₹', kind: 'number' },
+  { key: 'description', label: 'Description', kind: 'textarea', wide: true, maxLength: 4000 },
+  { key: 'seats', label: 'Seats', kind: 'number', required: true, min: 1, max: 20 },
+  { key: 'fuel', label: 'Fuel', required: true, maxLength: 50, placeholder: 'Petrol' },
+  {
+    key: 'transmission',
+    label: 'Transmission',
+    required: true,
+    maxLength: 50,
+    placeholder: 'Manual',
+  },
+  { key: 'mileage', label: 'Mileage', maxLength: 50, placeholder: '18 km/l' },
+  { key: 'bootSpace', label: 'Boot space', maxLength: 50, placeholder: '268 litres' },
+  { key: 'engine', label: 'Engine', maxLength: 80, placeholder: '1.2L petrol' },
+  { key: 'price12h', label: '12-hour price ₹', kind: 'number', hint: 'Enter 0 to hide this rate.' },
+  { key: 'priceDay', label: '24-hour price ₹', kind: 'number', required: true, min: 1 },
+  { key: 'price3Days', label: '3-day price ₹', kind: 'number', hint: 'Enter 0 to hide this rate.' },
+  { key: 'priceWeek', label: 'Weekly price ₹', kind: 'number', hint: 'Enter 0 to hide this rate.' },
   { key: 'extraKmRate', label: 'Extra km charge ₹', kind: 'number' },
   { key: 'extraHourRate', label: 'Extra hour charge ₹', kind: 'number' },
   { key: 'includedKm', label: 'Included km', kind: 'number' },
-  { key: 'deposit', label: 'Security deposit ₹', kind: 'number' },
+  {
+    key: 'deposit',
+    label: 'Security deposit ₹',
+    kind: 'number',
+    hint: 'Enter 0 to show “Shared with quote”.',
+  },
   { key: 'sortOrder', label: 'Sort order', kind: 'number' },
   { key: 'available', label: 'Accepting enquiries', kind: 'checkbox' },
   { key: 'published', label: 'Visible on website', kind: 'checkbox' },
@@ -67,31 +95,49 @@ const fields: Record<Resource, Field[]> = {
       key: 'name',
       label: 'Area name',
       required: true,
+      maxLength: 100,
+      placeholder: 'Gachibowli',
       help: 'Names are capitalized automatically. An existing name cannot be added again with different capitalization or extra spaces.',
     },
-    { key: 'subtitle', label: 'Subtitle' },
-    { key: 'description', label: 'Description', kind: 'textarea', wide: true },
+    { key: 'subtitle', label: 'Subtitle', maxLength: 100 },
+    { key: 'description', label: 'Description', kind: 'textarea', wide: true, maxLength: 500 },
     {
       key: 'sortOrder',
       label: 'Display position',
       kind: 'number',
       required: true,
+      min: 1,
+      hint: '1 is first. Other areas shift automatically.',
       help: '1 is first. New areas go last by default. Choosing a position shifts the other areas automatically. Inactive areas keep their position but are hidden on the website.',
     },
     { key: 'active', label: 'Active', kind: 'checkbox' },
   ],
   faqs: [
-    { key: 'question', label: 'Question', required: true, wide: true },
-    { key: 'answer', label: 'Answer', kind: 'textarea', required: true, wide: true },
+    { key: 'question', label: 'Question', required: true, wide: true, maxLength: 250 },
+    {
+      key: 'answer',
+      label: 'Answer',
+      kind: 'textarea',
+      required: true,
+      wide: true,
+      maxLength: 3000,
+    },
     { key: 'sortOrder', label: 'Display order', kind: 'number' },
     { key: 'published', label: 'Published', kind: 'checkbox' },
   ],
   testimonials: [
-    { key: 'name', label: 'Customer name', required: true },
-    { key: 'area', label: 'Area' },
-    { key: 'carName', label: 'Car rented' },
-    { key: 'text', label: 'Review text', kind: 'textarea', required: true, wide: true },
-    { key: 'rating', label: 'Rating 1–5', kind: 'number' },
+    { key: 'name', label: 'Customer name', required: true, maxLength: 100 },
+    { key: 'area', label: 'Area', maxLength: 150 },
+    { key: 'carName', label: 'Car rented', maxLength: 100 },
+    {
+      key: 'text',
+      label: 'Review text',
+      kind: 'textarea',
+      required: true,
+      wide: true,
+      maxLength: 2000,
+    },
+    { key: 'rating', label: 'Rating 1–5', kind: 'number', required: true, min: 1, max: 5 },
     { key: 'verified', label: 'Actually verified by staff', kind: 'checkbox' },
     { key: 'published', label: 'Publish (permission required)', kind: 'checkbox' },
   ],
@@ -104,29 +150,67 @@ const fields: Record<Resource, Field[]> = {
     },
   ],
   settings: [
-    { key: 'businessName', label: 'Business name', required: true },
-    { key: 'whatsappNumber', label: 'WhatsApp number with country code', required: true },
-    { key: 'phoneNumber', label: 'Display phone number', required: true },
+    { key: 'businessName', label: 'Business name', required: true, maxLength: 100 },
+    {
+      key: 'whatsappNumber',
+      label: 'WhatsApp number with country code',
+      required: true,
+      maxLength: 20,
+      placeholder: '918897704291',
+      hint: 'Country code first, no + or leading 0.',
+    },
+    {
+      key: 'phoneNumber',
+      label: 'Display phone number',
+      required: true,
+      maxLength: 30,
+      placeholder: '+91 88977 04291',
+    },
     { key: 'contactEmail', label: 'Contact email', kind: 'email', required: true },
-    { key: 'address', label: 'Office / display address', required: true, wide: true },
-    { key: 'mapsUrl', label: 'Google Maps URL (HTTPS)', required: true, wide: true },
-    { key: 'headline', label: 'Hero headline', required: true, wide: true },
+    {
+      key: 'address',
+      label: 'Office / display address',
+      required: true,
+      wide: true,
+      maxLength: 300,
+    },
+    {
+      key: 'mapsUrl',
+      label: 'Google Maps URL (HTTPS)',
+      required: true,
+      wide: true,
+      maxLength: 2048,
+      placeholder: 'https://maps.app.goo.gl/…',
+    },
+    { key: 'headline', label: 'Hero headline', required: true, wide: true, maxLength: 120 },
     {
       key: 'description',
       label: 'Business description',
       kind: 'textarea',
       required: true,
       wide: true,
+      maxLength: 500,
     },
   ],
   users: [
-    { key: 'name', label: 'Name', required: true },
+    { key: 'name', label: 'Name', required: true, maxLength: 100 },
     { key: 'email', label: 'Email', kind: 'email', required: true },
-    { key: 'password', label: 'Password (11+ chars; blank keeps existing)', kind: 'password' },
+    // Label, hint and required state depend on whether the user is new; see passwordField().
+    { key: 'password', label: 'Password', kind: 'password', maxLength: PASSWORD_MAX_BYTES },
     { key: 'active', label: 'Can sign in', kind: 'checkbox' },
   ],
   audits: [],
 };
+// Photo fields live outside `fields`, but the server can still report errors for them.
+const photoFieldLabels: Record<string, string> = {
+  imageUrl: 'Cover photo',
+  gallery: 'Gallery photos',
+};
+function editorSchema(resource: Resource, creation: boolean) {
+  if (resource === 'users') return creation ? userCreateSchema : userUpdateSchema;
+  if (resource === 'audits') return null;
+  return adminFormSchemas[resource];
+}
 const newDefaults: Record<string, unknown> = {
   category: 'HATCHBACK',
   imageUrl: '/cars/placeholder.svg',
@@ -185,6 +269,9 @@ export default function AdminManager({
   const [form, setForm] = useState<Record<string, any>>({});
   const [originalForm, setOriginalForm] = useState<Record<string, any>>({});
   const [error, setError] = useState('');
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
+  const idPrefix = useId();
+  const fieldId = (key: string) => `${idPrefix}-${key}`;
   const [message, setMessage] = useState('');
   const [lastChangeConfirmed, setLastChangeConfirmed] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -217,18 +304,71 @@ export default function AdminManager({
   const canCreate = !['bookings', 'settings', 'audits'].includes(resource);
   async function begin(row?: Record<string, any>) {
     if (writesBlocked || cropFile || !(await allowDiscard())) return;
+    // Area positions are stored from 0 but shown from 1, matching the list and the help text.
     const next = row
-      ? { ...row, password: '', gallery: row.gallery || [] }
+      ? {
+          ...row,
+          password: '',
+          gallery: row.gallery || [],
+          ...(resource === 'locations' ? { sortOrder: Number(row.sortOrder ?? 0) + 1 } : {}),
+        }
       : {
           ...newDefaults,
           ...(resource === 'testimonials' ? { rating: 5 } : {}),
-          ...(resource === 'locations' ? { sortOrder: pagination?.total ?? rows.length } : {}),
+          ...(resource === 'locations'
+            ? { sortOrder: (pagination?.total ?? rows.length) + 1 }
+            : {}),
         };
     setEditing(row?.id || 'new');
     setForm(next);
     setOriginalForm(next);
+    setFieldErrors({});
     setError('');
     setMessage('');
+  }
+  /** Updates one field and clears its error, since the admin is correcting it. */
+  function update(key: string, value: unknown) {
+    setForm((old) => ({ ...old, [key]: value }));
+    setFieldErrors((old) => {
+      if (!old[key]) return old;
+      const { [key]: _cleared, ...rest } = old;
+      return rest;
+    });
+  }
+  function fieldLabel(key: string) {
+    return fields[resource].find((f) => f.key === key)?.label || photoFieldLabels[key] || key;
+  }
+  /** Shows errors beside their fields, focuses the first one and summarizes them in a toast. */
+  function showFieldErrors(errors: FieldErrors) {
+    const order = [
+      ...fields[resource].map((f) => f.key),
+      ...(resource === 'cars' ? Object.keys(photoFieldLabels) : []),
+    ];
+    const shown = order.filter((key) => errors[key]);
+    // Errors for fields this form doesn't render have nowhere else to appear.
+    const other = Object.entries(errors)
+      .filter(([key]) => !order.includes(key))
+      .map(([, text]) => text);
+    setFieldErrors(errors);
+    focusFirstError(errors, order, (key) => document.getElementById(fieldId(key)));
+    toast.warning(shown.length ? 'Check the highlighted fields' : 'Could not save', {
+      description: [
+        shown.length ? `Fix ${shown.map(fieldLabel).join(', ')}, then save again.` : '',
+        ...other,
+      ]
+        .filter(Boolean)
+        .join(' '),
+      timeout: 8000,
+    });
+  }
+  function passwordField(creating: boolean) {
+    return creating
+      ? { label: 'Password', required: true, hint: `At least ${PASSWORD_MIN_LENGTH} characters.` }
+      : {
+          label: 'New password',
+          required: false,
+          hint: `Leave blank to keep the current password, or enter ${PASSWORD_MIN_LENGTH}+ characters.`,
+        };
   }
   async function allowDiscard() {
     return (
@@ -247,6 +387,7 @@ export default function AdminManager({
     setEditing(null);
     setForm({});
     setOriginalForm({});
+    setFieldErrors({});
     setError('');
   }
   const reload = useCallback(async () => {
@@ -405,6 +546,10 @@ export default function AdminManager({
   }, [resource, leadDetails, editing, locked, stale, sessionExpired, uncertain, reload]);
 
   function mutationFailed(result: Exclude<MutationResult, { kind: 'saved' }>) {
+    if (result.kind === 'rejected' && hasFieldErrors(result.fieldErrors)) {
+      showFieldErrors(result.fieldErrors);
+      return;
+    }
     if (result.kind === 'expired') {
       setSessionExpired(true);
       setError(sessionExpiredMessage);
@@ -432,28 +577,39 @@ export default function AdminManager({
       refreshInFlight.current
     )
       return;
-    mutationInFlight.current = true;
-    setBusy(true);
-    setError('');
-    setMessage('');
-    setLastChangeConfirmed(false);
+    const creation = editing === 'new';
     const payload: Record<string, any> = {};
     for (const f of fields[resource]) {
       const value = form[f.key];
-      if (f.key === 'rating')
-        payload.rating =
-          value === '' || value === null || value === undefined ? null : Number(value);
-      else if (f.kind === 'number') payload[f.key] = Number(value ?? 0);
-      else if (f.kind === 'checkbox') payload[f.key] = Boolean(value);
-      else if (f.key === 'password' && editing !== 'new' && !value) payload[f.key] = undefined;
+      if (f.kind === 'number') {
+        // Blank required numbers are sent as null so they fail with "Enter …", not as 0.
+        const blank = value === '' || value === null || value === undefined;
+        const number = blank ? (f.required ? null : 0) : Number(value);
+        payload[f.key] =
+          resource === 'locations' && f.key === 'sortOrder' && number !== null
+            ? number - 1
+            : number;
+      } else if (f.kind === 'checkbox') payload[f.key] = Boolean(value);
+      else if (f.key === 'password' && !creation && !value) payload[f.key] = undefined;
       else payload[f.key] = value ?? '';
     }
     if (resource === 'cars') {
       payload.imageUrl = form.imageUrl || '/cars/placeholder.svg';
       payload.gallery = Array.isArray(form.gallery) ? form.gallery : [];
     }
+    // Same rules as the server, so mistakes are shown before anything is sent.
+    const checked = editorSchema(resource, creation)?.safeParse(payload);
+    if (checked && !checked.success) {
+      showFieldErrors(fieldErrorsFrom(checked.error));
+      return;
+    }
+    setFieldErrors({});
+    mutationInFlight.current = true;
+    setBusy(true);
+    setError('');
+    setMessage('');
+    setLastChangeConfirmed(false);
     try {
-      const creation = editing === 'new';
       const url = creation ? `/api/admin/${resource}` : `/api/admin/${resource}/${editing}`;
       const result = await sendAdminMutation(url, {
         method: creation ? 'POST' : 'PATCH',
@@ -486,16 +642,9 @@ export default function AdminManager({
     setMessage('');
     const uploadToast = toast('Uploading image...', { isLoading: true, timeout: 0 });
     try {
-      const data = new FormData();
-      data.append('file', file);
-      const res = await fetch('/api/admin/uploads', { method: 'POST', body: data });
-      if (res.status === 401) {
-        setSessionExpired(true);
-        throw new Error(sessionExpiredMessage);
-      }
-      const json = await res.json();
-      if (!res.ok) throw new Error(json.error || 'Upload failed');
-      setForm((old) => ({ ...old, imageUrl: json.url }));
+      // Shared with the gallery: checks the file, and handles timeouts and non-JSON error pages.
+      const url = await uploadGalleryPhoto(file);
+      update('imageUrl', url);
       toast.update(uploadToast, 'Image uploaded successfully.', {
         variant: 'success',
         isLoading: false,
@@ -503,6 +652,7 @@ export default function AdminManager({
         timeout: 5000,
       });
     } catch (err) {
+      if (err instanceof PhotoUploadError && err.sessionExpired) setSessionExpired(true);
       const error = err instanceof Error ? err.message : 'Upload failed';
       toast.update(uploadToast, 'Image upload failed', {
         variant: 'danger',
@@ -816,62 +966,106 @@ export default function AdminManager({
               ✕
             </button>
           </div>
-          <form className="admin-form" onSubmit={save}>
-            {fields[resource].map((f) => (
-              <label
-                className={`field ${f.wide ? 'wide' : ''} ${f.kind === 'checkbox' ? 'admin-checkbox-field' : ''}`}
-                key={f.key}
-              >
-                <span className="form-label">{f.label}</span>
-                {f.kind === 'checkbox' ? (
-                  <input
-                    type="checkbox"
-                    checked={Boolean(form[f.key])}
-                    onChange={(e) => setForm({ ...form, [f.key]: e.target.checked })}
-                    style={{ height: 20, width: 20, accentColor: 'var(--ink)' }}
-                  />
-                ) : f.kind === 'select' ? (
-                  <select
-                    className="input"
-                    value={String(form[f.key] || f.options?.[0])}
-                    onChange={(e) => setForm({ ...form, [f.key]: e.target.value })}
-                  >
-                    {f.options?.map((v) => (
-                      <option value={v} key={v}>
-                        {v}
-                      </option>
-                    ))}
-                  </select>
-                ) : f.kind === 'textarea' ? (
-                  <textarea
-                    rows={4}
-                    className="input"
-                    value={String(form[f.key] ?? '')}
-                    onChange={(e) => setForm({ ...form, [f.key]: e.target.value })}
-                    required={f.required}
-                  />
-                ) : (
-                  <input
-                    className="input"
-                    type={
-                      f.kind === 'number'
-                        ? 'number'
-                        : f.kind === 'password'
-                          ? 'password'
+          <form className="admin-form" onSubmit={save} noValidate>
+            {fields[resource].map((f) => {
+              const field =
+                f.key === 'password' ? { ...f, ...passwordField(editing === 'new') } : f;
+              const problem = fieldErrors[f.key];
+              const hint = field.kind !== 'checkbox' ? field.hint : undefined;
+              const control = {
+                id: fieldId(f.key),
+                'aria-invalid': problem ? true : undefined,
+                'aria-describedby':
+                  [problem && `${fieldId(f.key)}-error`, hint && `${fieldId(f.key)}-hint`]
+                    .filter(Boolean)
+                    .join(' ') || undefined,
+              };
+              return (
+                <label
+                  className={`field ${f.wide ? 'wide' : ''} ${f.kind === 'checkbox' ? 'admin-checkbox-field' : ''}`}
+                  key={f.key}
+                >
+                  <span className="form-label">
+                    {field.label}
+                    {field.required && (
+                      <span className="required-mark" aria-hidden="true">
+                        {' '}
+                        *
+                      </span>
+                    )}
+                  </span>
+                  {f.kind === 'checkbox' ? (
+                    <input
+                      {...control}
+                      type="checkbox"
+                      checked={Boolean(form[f.key])}
+                      onChange={(e) => update(f.key, e.target.checked)}
+                      style={{ height: 20, width: 20, accentColor: 'var(--ink)' }}
+                    />
+                  ) : f.kind === 'select' ? (
+                    <select
+                      {...control}
+                      className="input"
+                      value={String(form[f.key] || f.options?.[0])}
+                      onChange={(e) => update(f.key, e.target.value)}
+                    >
+                      {f.options?.map((v) => (
+                        <option value={v} key={v}>
+                          {v}
+                        </option>
+                      ))}
+                    </select>
+                  ) : f.kind === 'textarea' ? (
+                    <textarea
+                      {...control}
+                      rows={4}
+                      className="input"
+                      value={String(form[f.key] ?? '')}
+                      onChange={(e) => update(f.key, e.target.value)}
+                      required={field.required}
+                      maxLength={field.maxLength}
+                      placeholder={field.placeholder}
+                    />
+                  ) : (
+                    <input
+                      {...control}
+                      className="input"
+                      type={
+                        f.kind === 'number'
+                          ? 'number'
+                          : f.kind === 'password'
+                            ? 'password'
+                            : f.kind === 'email'
+                              ? 'email'
+                              : 'text'
+                      }
+                      step={f.kind === 'number' ? '1' : undefined}
+                      min={f.kind === 'number' ? (field.min ?? 0) : undefined}
+                      max={f.kind === 'number' ? field.max : undefined}
+                      inputMode={f.kind === 'number' ? 'numeric' : undefined}
+                      value={String(form[f.key] ?? '')}
+                      onChange={(e) => update(f.key, e.target.value)}
+                      required={field.required}
+                      maxLength={f.kind === 'email' ? 255 : field.maxLength}
+                      placeholder={field.placeholder}
+                      autoComplete={
+                        f.kind === 'password'
+                          ? 'new-password'
                           : f.kind === 'email'
-                            ? 'email'
-                            : 'text'
-                    }
-                    step={f.key === 'rating' ? '0.1' : f.kind === 'number' ? '1' : undefined}
-                    min={f.kind === 'number' ? 0 : undefined}
-                    value={String(form[f.key] ?? '')}
-                    onChange={(e) => setForm({ ...form, [f.key]: e.target.value })}
-                    required={f.required}
-                    autoComplete={f.kind === 'password' ? 'new-password' : undefined}
-                  />
-                )}
-              </label>
-            ))}
+                            ? 'off'
+                            : undefined
+                      }
+                    />
+                  )}
+                  {hint && (
+                    <span className="field-hint" id={`${fieldId(f.key)}-hint`}>
+                      {hint}
+                    </span>
+                  )}
+                  <FieldError id={`${fieldId(f.key)}-error`} message={problem} />
+                </label>
+              );
+            })}
             {resource === 'cars' && (
               <section className="wide admin-car-photos" aria-label="Car photos">
                 <div className="admin-photo-heading">
@@ -924,8 +1118,12 @@ export default function AdminManager({
                     />
                     <button
                       type="button"
+                      id={fieldId('imageUrl')}
                       className="admin-photo-upload-button"
                       disabled={writesBlocked || Boolean(cropFile)}
+                      aria-describedby={
+                        fieldErrors.imageUrl ? `${fieldId('imageUrl')}-error` : undefined
+                      }
                       onClick={() => coverInput.current?.click()}
                     >
                       {uploading ? (
@@ -943,6 +1141,10 @@ export default function AdminManager({
                       Choose a JPG, PNG or WebP photo up to 25 MB. Adjust the crop before uploading
                       so it fits the car card.
                     </p>
+                    <FieldError
+                      id={`${fieldId('imageUrl')}-error`}
+                      message={fieldErrors.imageUrl}
+                    />
                     {uploading && (
                       <p className="note" role="status">
                         Uploading cover photo…
@@ -953,7 +1155,7 @@ export default function AdminManager({
                     key={editing}
                     gallery={Array.isArray(form.gallery) ? form.gallery : []}
                     disabled={writesBlocked || Boolean(cropFile)}
-                    onChange={(gallery) => setForm((previous) => ({ ...previous, gallery }))}
+                    onChange={(gallery) => update('gallery', gallery)}
                     onUploadingChange={setGalleryUploading}
                     onSessionExpired={() => {
                       setSessionExpired(true);
@@ -961,6 +1163,7 @@ export default function AdminManager({
                     }}
                   />
                 </div>
+                <FieldError id={`${fieldId('gallery')}-error`} message={fieldErrors.gallery} />
                 {cropFile && (
                   <ImageCropDialog
                     file={cropFile}

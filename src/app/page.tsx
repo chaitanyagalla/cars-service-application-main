@@ -100,6 +100,13 @@ export default async function HomePage() {
               <CarCard key={c.id} car={c} />
             ))}
           </FleetCarousel>
+          {cars.length > 0 && (
+            <div className="center fleet-action">
+              <Link className="btn btn-outline" href="/cars">
+                View All Cars
+              </Link>
+            </div>
+          )}
         </div>
       </section>
       <BookingJourney whatsappNumber={settings.whatsappNumber} />

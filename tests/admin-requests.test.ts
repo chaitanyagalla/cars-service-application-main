@@ -41,6 +41,20 @@ describe('admin mutation receipts', () => {
     },
   );
 
+  it('passes field errors through so the editor can mark each field', async () => {
+    fetchMock.mockResolvedValue(
+      Response.json(
+        { error: 'Check the fields', fieldErrors: { priceDay: 'Enter at least ₹1.', junk: 4 } },
+        { status: 422 },
+      ),
+    );
+    expect(await sendAdminMutation('/api/admin/cars', { method: 'POST' })).toEqual({
+      kind: 'rejected',
+      message: 'Check the fields',
+      fieldErrors: { priceDay: 'Enter at least ₹1.' },
+    });
+  });
+
   it('recognizes session expiry before trying to decode a non-JSON body', async () => {
     fetchMock.mockResolvedValue(new Response('Sign in', { status: 401 }));
     expect(await sendAdminMutation('/api/admin/faqs', { method: 'POST' })).toEqual({

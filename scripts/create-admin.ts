@@ -36,7 +36,7 @@ async function main() {
     const parsed = userCreateSchema.safeParse({ email, name, password, active: true });
     if (!parsed.success)
       throw new Error(
-        `Use a valid email/name and a password with ${PASSWORD_MIN_LENGTH}+ characters, at most ${PASSWORD_MAX_BYTES} UTF-8 bytes.`,
+        parsed.error.issues.map((issue) => `${String(issue.path[0])}: ${issue.message}`).join('\n'),
       );
     await prisma.adminUser.create({
       data: {

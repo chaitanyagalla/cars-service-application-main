@@ -5,8 +5,9 @@ import {
   jsonError,
   readJsonBody,
   RequestInputError,
+  validationError,
 } from '@/lib/security';
-import { isResource, validators } from '@/lib/admin-data';
+import { duplicateError, isResource, validators } from '@/lib/admin-data';
 import { createCarWithUniqueSlug } from '@/lib/admin-cars';
 import { LocationConflictError, saveLocation } from '@/lib/admin-locations';
 import { hashPassword } from '@/lib/passwords';
@@ -14,10 +15,12 @@ import { Prisma } from '@prisma/client';
 import { listAdminRecords } from '@/lib/admin-records';
 import { AdminQueryError, parseAdminQuery } from '@/lib/admin-query';
 export const runtime = 'nodejs';
-function failure(error: unknown) {
-  if (error instanceof LocationConflictError) return jsonError(error.message, 409);
+function failure(error: unknown, resource: string) {
+  if (error instanceof LocationConflictError)
+    return jsonError(error.message, 409, { name: error.message });
   if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
-    return jsonError('A record with that unique name or email already exists', 409);
+    const duplicate = duplicateError(resource);
+    return jsonError(duplicate.message, 409, duplicate.fieldErrors);
   }
   console.error('Admin mutation failed');
   return jsonError('Could not save changes', 500);
@@ -56,12 +59,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ resourc
       : jsonError('Invalid JSON');
   }
   const result = validators[resource].safeParse(input);
-  if (!result.success)
-    return jsonError(
-      'Invalid fields: ' +
-        result.error.issues.map((e) => e.path.join('.') + ': ' + e.message).join('; '),
-      422,
-    );
+  if (!result.success) return validationError(result.error);
   try {
     const userData = resource === 'users' ? validators.users.parse(input) : null;
     const passwordHash = userData ? await hashPassword(userData.password) : '';
@@ -99,6 +97,6 @@ export async function POST(req: Request, { params }: { params: Promise<{ resourc
           });
     return Response.json({ id: row.id, ok: true }, { status: 201 });
   } catch (error) {
-    return failure(error);
+    return failure(error, resource);
   }
 }

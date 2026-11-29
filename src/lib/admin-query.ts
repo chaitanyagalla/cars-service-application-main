@@ -11,20 +11,33 @@ export const leadStatuses = [
 ] as const;
 export type PageInfo = { page: number; pageSize: number; total: number; totalPages: number };
 export type AdminPage<T> = PageInfo & { rows: T[] };
-const optionalText = (max: number) => z.string().trim().max(max).default('');
+const optionalText = (label: string, max: number) =>
+  z.string().trim().max(max, `${label} must be ${max} characters or fewer.`).default('');
+const optionalDate = (label: string) =>
+  z.union([z.iso.date(), z.literal('')], { error: `${label} must be a valid date.` }).default('');
 const querySchema = z
   .object({
-    page: z.coerce.number().int().min(1).max(1_000_000).default(1),
-    pageSize: z.literal('10').default('10').transform(Number),
-    q: optionalText(120),
-    id: optionalText(60),
-    status: z.union([z.enum(leadStatuses), z.literal('')]).default(''),
-    carId: optionalText(60),
-    actor: optionalText(120),
-    action: optionalText(40),
-    entity: optionalText(40),
-    from: z.union([z.iso.date(), z.literal('')]).default(''),
-    to: z.union([z.iso.date(), z.literal('')]).default(''),
+    page: z.coerce
+      .number({ error: 'The page number must be a whole number.' })
+      .int('The page number must be a whole number.')
+      .min(1, 'The page number must be 1 or more.')
+      .max(1_000_000, 'That page number is too large.')
+      .default(1),
+    pageSize: z
+      .literal('10', { error: 'The page size must be 10.' })
+      .default('10')
+      .transform(Number),
+    q: optionalText('Search text', 120),
+    id: optionalText('The reference', 60),
+    status: z
+      .union([z.enum(leadStatuses), z.literal('')], { error: 'Choose a status from the list.' })
+      .default(''),
+    carId: optionalText('The car', 60),
+    actor: optionalText('Actor', 120),
+    action: optionalText('Action', 40),
+    entity: optionalText('Resource', 40),
+    from: optionalDate('The start date'),
+    to: optionalDate('The end date'),
   })
   .refine((query) => !query.from || !query.to || query.from <= query.to, {
     message: 'The end date must be on or after the start date.',
@@ -36,7 +49,7 @@ export function parseAdminQuery(params: URLSearchParams): AdminQuery {
   const result = querySchema.safeParse(Object.fromEntries(params));
   if (!result.success)
     throw new AdminQueryError(
-      result.error.issues.map((issue) => `${issue.path.join('.')}: ${issue.message}`).join('; '),
+      [...new Set(result.error.issues.map((issue) => issue.message))].join(' '),
     );
   return result.data;
 }
