@@ -1,20 +1,28 @@
 import { prisma } from './db';
 import { withCarRatings } from './car-ratings';
 import { locationOrderBy } from './location-names';
+import {
+  BRAND_NAME,
+  DEFAULT_ADDRESS,
+  DEFAULT_DESCRIPTION,
+  DEFAULT_HEADLINE,
+  DEFAULT_MAPS_URL,
+  DEFAULT_PHONE,
+  DEFAULT_WHATSAPP,
+} from './site-copy';
 export const getSettings = () =>
   prisma.siteSettings.findUnique({ where: { id: 'main' } }).then(
     (s) =>
       s ?? {
         id: 'main',
-        businessName: 'Luxury Self Drive Cars',
-        whatsappNumber: '919700093666',
-        phoneNumber: '+91 97000 93666',
-        contactEmail: 'info@universalselfdrivecars.in',
-        address: 'Vanasthalipuram, Hyderabad',
-        mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Vanasthalipuram+Hyderabad',
-        headline: 'Drive Your Way. No Deposit.',
-        description:
-          'Self-drive cars in Hyderabad. Zero security deposit and convenient doorstep delivery.',
+        businessName: BRAND_NAME,
+        whatsappNumber: DEFAULT_WHATSAPP,
+        phoneNumber: DEFAULT_PHONE,
+        contactEmail: 'luxuryselfdrivecars03@gmail.com',
+        address: DEFAULT_ADDRESS,
+        mapsUrl: DEFAULT_MAPS_URL,
+        headline: DEFAULT_HEADLINE,
+        description: DEFAULT_DESCRIPTION,
       },
   );
 export const getCars = async () =>

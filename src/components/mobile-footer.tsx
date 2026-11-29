@@ -3,6 +3,8 @@ import Link from 'next/link';
 import { ArrowUpRight, ChevronDown, Clock3, Mail, MapPin, Phone } from 'lucide-react';
 import type { Car, SiteSettings } from '@prisma/client';
 import styles from './mobile-footer.module.css';
+import InstagramIcon from './instagram-icon';
+import { INSTAGRAM_HANDLE, INSTAGRAM_URL } from '@/lib/site-copy';
 
 export default function MobileFooter({
   settings,
@@ -95,6 +97,11 @@ export default function MobileFooter({
           <span>{settings.address}</span>
           <ArrowUpRight size={14} aria-hidden="true" />
         </a>
+        <a href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer">
+          <InstagramIcon size={16} />
+          <span>@{INSTAGRAM_HANDLE} on Instagram</span>
+          <ArrowUpRight size={14} aria-hidden="true" />
+        </a>
       </div>
 
       <nav className={styles.groups} aria-label="Footer navigation">
@@ -121,7 +128,6 @@ export default function MobileFooter({
         <div className={styles.legal}>
           <Link href="/privacy">Privacy</Link>
           <Link href="/terms">Terms</Link>
-          <Link href="/admin/login">Staff login</Link>
         </div>
         <p>
           © {new Date().getFullYear()} {settings.businessName}

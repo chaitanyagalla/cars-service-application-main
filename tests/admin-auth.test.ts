@@ -591,6 +591,31 @@ describe('request protection and public enquiries', () => {
     );
     expect(response.status).toBe(200);
     expect(mocks.db.bookingIntent.create.mock.calls[0][0].data.customerId).toBeUndefined();
+    expect(mocks.db.bookingIntent.create.mock.calls[0][0].data.customerPhone).toBe('+919700093666');
     expect(mocks.db.session.findUnique).not.toHaveBeenCalled();
+  });
+  it('rejects an invalid enquiry with a message per field and saves nothing', async () => {
+    mocks.db.bookingIntent.create.mockClear();
+    const response = await book(
+      req('/api/booking-intents', {
+        carId: 'car-1',
+        customerName: '',
+        customerPhone: '----------',
+        pickupLocation: 'Hyderabad',
+        pickupDate: new Date(Date.now() + 86_400_000).toISOString(),
+        returnDate: null,
+        notes: '',
+      }),
+    );
+    expect(response.status).toBe(422);
+    expect(await response.json()).toEqual({
+      error: 'Please check the highlighted details.',
+      fieldErrors: {
+        customerName: 'Enter your name.',
+        customerPhone: expect.stringContaining('10-digit'),
+        returnDate: expect.stringContaining('return date'),
+      },
+    });
+    expect(mocks.db.bookingIntent.create).not.toHaveBeenCalled();
   });
 });

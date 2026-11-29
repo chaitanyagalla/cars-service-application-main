@@ -5,24 +5,31 @@ import {
   jsonError,
   readJsonBody,
   RequestInputError,
+  validationError,
 } from '@/lib/security';
-import { isResource, validators, updateUserValidator } from '@/lib/admin-data';
+import { duplicateError, isResource, validators, updateUserValidator } from '@/lib/admin-data';
 import { hashPassword } from '@/lib/passwords';
 import { Prisma } from '@prisma/client';
 import { deleteLocation, LocationConflictError, saveLocation } from '@/lib/admin-locations';
 export const runtime = 'nodejs';
-function failure(error: unknown) {
-  if (error instanceof LocationConflictError) return jsonError(error.message, 409);
+function failure(error: unknown, resource: string) {
+  if (error instanceof LocationConflictError)
+    return jsonError(error.message, 409, { name: error.message });
   if (error instanceof Prisma.PrismaClientKnownRequestError) {
     if (error.code === 'P2002') {
-      return jsonError('Duplicate name or email', 409);
+      const duplicate = duplicateError(resource);
+      return jsonError(duplicate.message, 409, duplicate.fieldErrors);
     }
     if (error.code === 'P2003')
       return jsonError(
         'Cannot remove a car linked to customer enquiries. Unpublish it instead.',
         409,
       );
-    if (error.code === 'P2025') return jsonError('Record not found', 404);
+    if (error.code === 'P2025')
+      return jsonError(
+        'This record no longer exists. It may have been deleted in another tab. Refresh the list.',
+        404,
+      );
   }
   console.error('Admin mutation failed');
   return jsonError('Unable to save the requested change', 500);
@@ -50,16 +57,13 @@ export async function PATCH(
   }
   const schema = resource === 'users' ? updateUserValidator : validators[resource];
   const result = schema.safeParse(input);
-  if (!result.success)
-    return jsonError(
-      'Invalid fields: ' +
-        result.error.issues.map((e) => e.path.join('.') + ': ' + e.message).join('; '),
-      422,
-    );
+  if (!result.success) return validationError(result.error);
   try {
     const userData = resource === 'users' ? updateUserValidator.parse(input) : null;
     if (userData && u.id === id && !userData.active)
-      return jsonError('You cannot deactivate your own admin account', 403);
+      return jsonError('You cannot deactivate your own admin account', 403, {
+        active: 'You cannot turn off sign-in for your own account.',
+      });
     const passwordHash = userData?.password ? await hashPassword(userData.password) : undefined;
     const error = await prisma.$transaction(async (tx) => {
       if (userData) {
@@ -96,16 +100,22 @@ export async function PATCH(
           include: { rating: true },
         });
         if (!booking) return jsonError('Booking not found', 404);
+        // Status rules are shown beside the status field.
+        const statusError = (message: string, code: number) =>
+          jsonError(message, code, { status: message });
         if (booking.rating && status !== 'COMPLETED')
-          return jsonError(
+          return statusError(
             'A rated, completed booking cannot be reopened. Create a new enquiry for a new rental.',
             409,
           );
         if (status === 'COMPLETED') {
           if (!['CONFIRMED', 'COMPLETED'].includes(booking.status))
-            return jsonError('Confirm the booking before marking the rental completed.', 422);
+            return statusError('Confirm the booking before marking the rental completed.', 422);
           if (booking.returnDate && booking.returnDate > new Date())
-            return jsonError('A rental cannot be completed before its scheduled return time.', 422);
+            return statusError(
+              'A rental cannot be completed before its scheduled return time.',
+              422,
+            );
         }
         await tx.bookingIntent.update({ where: { id }, data: { status } });
       } else if (resource === 'settings')
@@ -126,7 +136,7 @@ export async function PATCH(
     if (error) return error;
     return Response.json({ ok: true });
   } catch (error) {
-    return failure(error);
+    return failure(error, resource);
   }
 }
 export async function DELETE(
@@ -160,6 +170,6 @@ export async function DELETE(
     if (error) return error;
     return Response.json({ ok: true });
   } catch (error) {
-    return failure(error);
+    return failure(error, resource);
   }
 }

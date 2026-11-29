@@ -296,6 +296,7 @@ describe('atomic admin mutations', () => {
       expect(create.status).toBe(409);
       expect(await create.json()).toMatchObject({
         error: expect.stringContaining('already exists'),
+        fieldErrors: { name: expect.stringContaining('already exists') },
       });
       // Change the existing target to the other area's name with different casing/spacing.
       const update = await mutate('PATCH', 'locations', {
@@ -441,7 +442,30 @@ describe('atomic admin mutations', () => {
 
   it('does not change a lead or write an audit when a status rule rejects the update', async () => {
     const before = await snapshot();
-    expect((await mutate('PATCH', 'bookings', { status: 'COMPLETED' })).status).toBe(422);
+    const response = await mutate('PATCH', 'bookings', { status: 'COMPLETED' });
+    expect(response.status).toBe(422);
+    expect((await response.json()).fieldErrors).toEqual({
+      status: expect.stringContaining('Confirm the booking'),
+    });
+    expect(await snapshot()).toEqual(before);
+  });
+
+  it('returns a message per invalid field and writes nothing', async () => {
+    const before = await snapshot();
+    const create = await mutate('POST', 'cars', { ...inputs.cars, name: ' ', priceDay: 0 });
+    expect(create.status).toBe(422);
+    expect(await create.json()).toEqual({
+      error: expect.any(String),
+      fieldErrors: { name: 'Enter the car name.', priceDay: 'Enter at least ₹1.' },
+    });
+    const settings = await mutate('PATCH', 'settings', {
+      ...inputs.settings,
+      whatsappNumber: '9700093666',
+    });
+    expect(settings.status).toBe(422);
+    expect((await settings.json()).fieldErrors).toEqual({
+      whatsappNumber: expect.stringContaining('country code'),
+    });
     expect(await snapshot()).toEqual(before);
   });
 

@@ -70,3 +70,18 @@ export const validators = {
   audits: statusSchema,
 };
 export const updateUserValidator = userUpdateSchema;
+/** Message (and field to highlight) for a unique-constraint clash on a resource. */
+export function duplicateError(resource: string): {
+  message: string;
+  fieldErrors?: Record<string, string>;
+} {
+  if (resource === 'users') {
+    const message = 'A staff user with this email already exists.';
+    return { message, fieldErrors: { email: message } };
+  }
+  if (resource === 'locations') {
+    const message = 'That service area already exists. Edit the existing area instead.';
+    return { message, fieldErrors: { name: message } };
+  }
+  return { message: 'A record with that unique name or email already exists.' };
+}
