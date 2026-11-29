@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { validNewPassword } from './passwords';
+import { PASSWORD_MAX_BYTES, PASSWORD_MIN_LENGTH, validNewPassword } from './passwords';
 import { formatLocationName } from './location-names';
 const text = (max = 255) => z.string().trim().min(1).max(max);
 const optional = (max = 255) => z.string().trim().max(max).default('');
@@ -86,9 +86,12 @@ export const bookingSchema = z
   );
 const password = z
   .string()
-  .min(12)
-  .max(72)
-  .refine(validNewPassword, 'Use 12+ characters and at most 72 UTF-8 bytes');
+  .min(PASSWORD_MIN_LENGTH)
+  .max(PASSWORD_MAX_BYTES)
+  .refine(
+    validNewPassword,
+    `Use ${PASSWORD_MIN_LENGTH}+ characters and at most ${PASSWORD_MAX_BYTES} UTF-8 bytes`,
+  );
 export const userCreateSchema = z.object({
   name: text(100),
   email: z.email().max(255),

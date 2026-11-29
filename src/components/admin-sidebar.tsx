@@ -71,12 +71,12 @@ export function AdminSidebar({ name, role }: { name: string; role: string }) {
     .join('');
   return (
     <aside className="admin-aside" ref={aside} data-mobile-open={mobileOpen}>
-      <Link href="/" className="admin-brand" aria-label="Universal home">
+      <Link href="/" className="admin-brand" aria-label="Luxury Self Drive Cars home">
         <span className="admin-brand-mark">
           <CarFront size={23} aria-hidden="true" />
         </span>
         <span>
-          <strong>UNIVERSAL</strong>
+          <strong>LUXURY</strong>
           <small>SELF DRIVE CARS</small>
         </span>
       </Link>

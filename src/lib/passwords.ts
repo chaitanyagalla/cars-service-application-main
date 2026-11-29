@@ -1,6 +1,6 @@
 import bcrypt from 'bcryptjs';
 
-export const PASSWORD_MIN_LENGTH = 12;
+export const PASSWORD_MIN_LENGTH = 11;
 export const PASSWORD_MAX_BYTES = 72;
 export function validNewPassword(password: string) {
   return (
@@ -10,7 +10,9 @@ export function validNewPassword(password: string) {
 }
 export function hashPassword(password: string) {
   if (!validNewPassword(password))
-    throw new Error('Use at least 12 characters and no more than 72 UTF-8 bytes');
+    throw new Error(
+      `Use at least ${PASSWORD_MIN_LENGTH} characters and no more than ${PASSWORD_MAX_BYTES} UTF-8 bytes`,
+    );
   return bcrypt.hash(password, 12);
 }
 // Keep missing-account checks as expensive as existing-account checks.

@@ -26,6 +26,7 @@ import { CarCard, WhatsAppIcon } from '@/components/site-shell';
 import { prisma } from '@/lib/db';
 import { getSettings } from '@/lib/store';
 import { withCarRatings } from '@/lib/car-ratings';
+import { MIN_DRIVER_AGE } from '@/lib/site-copy';
 export const dynamic = 'force-dynamic';
 
 const categories: Record<string, { label: string; plural: string }> = {
@@ -98,12 +99,11 @@ export default async function CarDetail({ params }: { params: Promise<{ slug: st
     { icon: Cog, label: 'Engine', value: car.engine },
   ].filter((spec) => spec.value?.trim());
   const included = [
-    car.deposit === 0 && 'No security deposit',
     `${car.includedKm} km of driving included`,
     'Clear pricing for this car, with no hidden charges',
     'Pickup or doorstep delivery, depending on your area',
     'Support on call and WhatsApp, 24/7',
-  ].filter((item): item is string => Boolean(item));
+  ];
   const goodToKnow = [
     {
       icon: Route,
@@ -112,27 +112,35 @@ export default async function CarDetail({ params }: { params: Promise<{ slug: st
     },
     {
       icon: Clock3,
-      title: 'Extra time',
-      text: `${rupees(car.extraHourRate)} per hour if you return the car later than booked.`,
+      title: 'Late return',
+      text: `${rupees(car.extraHourRate)} per hour if you return the car later than booked. Need more time? Ask us to approve an extension before your booking ends.`,
+    },
+    {
+      icon: Fuel,
+      title: 'Fuel',
+      text: 'Fuel isn’t included. Return the car with the fuel level agreed at handover.',
     },
     {
       icon: MapPin,
-      title: 'Out-of-state trips',
-      text: 'Share your route before booking so we can confirm permit terms.',
+      title: 'Trips outside Hyderabad',
+      text: 'Taking the car outside the permitted area needs our approval. Share your route before booking.',
     },
     {
       icon: FileText,
       title: 'Documents',
-      text: 'We’ll tell you exactly what to bring when we confirm your booking.',
+      text: `Bring your original driving licence and Aadhaar card or another valid ID. Drivers must be ${MIN_DRIVER_AGE} or older.`,
     },
   ];
   const steps = [
     ['Share your trip', 'Tell us your pickup area, dates and timings.'],
     [
       'Get a confirmed quote',
-      'We check availability and send the final price and document list on WhatsApp.',
+      'We check availability and send the final price and security deposit on WhatsApp.',
     ],
-    ['Pick up and drive', 'Collect the car at the agreed time and place, and enjoy the drive.'],
+    [
+      'Confirm and drive',
+      'Pay the advance to confirm, show your original documents at handover, and enjoy the drive.',
+    ],
   ];
 
   return (
@@ -210,8 +218,8 @@ export default async function CarDetail({ params }: { params: Promise<{ slug: st
 
               <dl className="detail-terms">
                 <div>
-                  <dt>Security deposit</dt>
-                  <dd>{rupees(car.deposit)}</dd>
+                  <dt>Refundable deposit</dt>
+                  <dd>{car.deposit > 0 ? rupees(car.deposit) : 'Shared with quote'}</dd>
                 </div>
                 <div>
                   <dt>Included distance</dt>
@@ -254,8 +262,8 @@ export default async function CarDetail({ params }: { params: Promise<{ slug: st
               <p className="detail-reassure">
                 <ShieldCheck size={18} aria-hidden="true" />
                 <span>
-                  No payment to enquire. We confirm availability, documents and the final price on
-                  WhatsApp before you book.
+                  Enquiring is free. We confirm availability, the final price and the deposit on
+                  WhatsApp before you pay anything.
                 </span>
               </p>
             </div>

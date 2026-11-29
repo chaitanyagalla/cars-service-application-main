@@ -122,7 +122,7 @@ const fields: Record<Resource, Field[]> = {
   users: [
     { key: 'name', label: 'Name', required: true },
     { key: 'email', label: 'Email', kind: 'email', required: true },
-    { key: 'password', label: 'Password (12+ chars; blank keeps existing)', kind: 'password' },
+    { key: 'password', label: 'Password (11+ chars; blank keeps existing)', kind: 'password' },
     { key: 'active', label: 'Can sign in', kind: 'checkbox' },
   ],
   audits: [],

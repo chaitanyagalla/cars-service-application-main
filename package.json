@@ -15,6 +15,7 @@
     "db:migrate": "prisma migrate dev",
     "db:seed": "tsx prisma/seed.ts",
     "db:seed:testimonials": "node scripts/seed-testimonials.cjs",
+    "db:update-copy": "tsx scripts/update-site-copy.ts",
     "admin:create": "tsx scripts/create-admin.ts",
     "db:studio": "prisma studio"
   },

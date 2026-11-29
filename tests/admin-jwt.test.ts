@@ -91,6 +91,8 @@ describe('password hashing', () => {
     expect(validNewPassword('a'.repeat(72))).toBe(true);
     expect(validNewPassword('a'.repeat(73))).toBe(false);
     expect(validNewPassword('short')).toBe(false);
+    expect(validNewPassword('a'.repeat(11))).toBe(true);
+    expect(validNewPassword('a'.repeat(10))).toBe(false);
     expect(validNewPassword('é'.repeat(37))).toBe(false);
   });
 });

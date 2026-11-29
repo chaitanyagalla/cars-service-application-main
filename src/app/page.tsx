@@ -18,6 +18,7 @@ import BookingJourney from '@/components/booking-journey';
 import HeroScene from '@/components/hero-scene';
 import Testimonials from '@/components/testimonials';
 import { getCars, getSettings, getLocations, getFaqs, getTestimonials } from '@/lib/store';
+import { usesDefaultHeadline } from '@/lib/site-copy';
 export const dynamic = 'force-dynamic';
 export default async function HomePage() {
   const [cars, settings, locations, faqs, reviews] = await Promise.all([
@@ -27,7 +28,7 @@ export default async function HomePage() {
     getFaqs(),
     getTestimonials(),
   ]);
-  const useReferenceHeadline = settings.headline === 'Drive Your Way. No Deposit.';
+  const useReferenceHeadline = usesDefaultHeadline(settings.headline);
   return (
     <CustomerLayout>
       <HeroScene>
@@ -43,7 +44,7 @@ export default async function HomePage() {
                   <span data-hero-reveal="headline-first">
                     Freedom to <em className="text-accent">drive.</em>
                   </span>
-                  <span data-hero-reveal="headline-second">Without the extra cost.</span>
+                  <span data-hero-reveal="headline-second">On your own schedule.</span>
                 </>
               ) : (
                 <span data-hero-reveal="headline-first">{settings.headline}</span>
@@ -51,7 +52,7 @@ export default async function HomePage() {
             </h1>
             <p className="sub" data-hero-reveal="description">
               {useReferenceHeadline
-                ? 'Choose from premium self-drive cars with zero deposit, clear pricing, and smooth pickup or delivery.'
+                ? 'Well-kept self-drive cars with clear daily rates, pickup or doorstep delivery, and a team that confirms every detail before you drive.'
                 : settings.description}
             </p>
             <div className="actions" data-hero-reveal="actions">
@@ -165,7 +166,7 @@ export default async function HomePage() {
                 title="Our office location on Google Maps"
                 loading="lazy"
                 referrerPolicy="no-referrer-when-downgrade"
-                src={`https://maps.google.com/maps?q=${encodeURIComponent(settings.address)}&output=embed`}
+                src={`https://maps.google.com/maps?q=${encodeURIComponent(`${settings.businessName}, ${settings.address}`)}&output=embed`}
               />
               <div className="office-map-footer">
                 <span>
