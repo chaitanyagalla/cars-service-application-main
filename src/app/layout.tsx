@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from 'next';
+import { Analytics } from '@vercel/analytics/next';
 import './globals.css';
 import { AppFeedback } from '@/components/app-feedback';
 export const viewport: Viewport = {
@@ -24,6 +25,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en" data-theme="dark" data-scroll-behavior="smooth" suppressHydrationWarning>
       <body>
         <AppFeedback>{children}</AppFeedback>
+        <Analytics />
       </body>
     </html>
   );
