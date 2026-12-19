@@ -24,6 +24,7 @@
     "@heroui/styles": "^3.2.6",
     "@internationalized/date": "^3.12.4",
     "@prisma/client": "^6.19.3",
+    "@vercel/analytics": "^2.0.1",
     "bcryptjs": "^2.4.3",
     "dotenv": "^16.4.5",
     "jose": "^6.2.15",
