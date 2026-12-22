@@ -494,10 +494,6 @@ img {
 .legal-page p {
   color: var(--muted);
 }
-.legal-page .legal-section + .legal-section,
-.legal-page .legal-section + h2 {
-  margin-top: 28px;
-}
 .legal-page ul {
   margin: 10px 0 0;
   padding-left: 1.25em;
@@ -514,11 +510,6 @@ img {
 }
 .about-copy p + p {
   margin-top: 12px;
-}
-.legal-page .legal-signoff {
-  margin-top: 36px;
-  font-weight: 600;
-  color: inherit;
 }
 .not-found-title {
   font-size: clamp(36px, 6vw, 60px);
@@ -4396,4 +4387,222 @@ input[type='range'] {
     linear-gradient(90deg, transparent, #000 12%), linear-gradient(180deg, transparent, #000 12%),
     linear-gradient(0deg, transparent, #000 min(5%, var(--frame-lift) * 0.5));
   mask-composite: intersect;
+}
+
+/* Rental Terms and Privacy Policy: a reading column with a sticky table of contents beside it on wide screens. */
+.terms-wrap {
+  max-width: 1080px;
+  margin: 0 auto;
+}
+.terms-hero {
+  max-width: 720px;
+  padding-bottom: 40px;
+}
+.terms-hero .eyebrow {
+  margin-bottom: 16px;
+}
+.terms-page .terms-title {
+  font-size: clamp(36px, 4.5vw, 52px);
+  margin: 0 0 18px;
+}
+.terms-lead {
+  color: var(--muted);
+  font-size: 18px;
+  line-height: 1.7;
+  margin: 0;
+}
+.terms-layout {
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr);
+  gap: 64px;
+  align-items: start;
+  border-top: 1px solid var(--edge);
+  padding-top: 40px;
+}
+.terms-toc {
+  position: sticky;
+  top: 112px;
+}
+.terms-toc-label {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  margin: 0 0 14px;
+}
+.terms-toc ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-left: 1px solid var(--edge);
+}
+.terms-toc a {
+  display: flex;
+  gap: 10px;
+  padding: 7px 0 7px 16px;
+  margin-left: -1px;
+  border-left: 1px solid transparent;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.45;
+  transition:
+    color 0.2s,
+    border-color 0.2s;
+}
+.terms-toc a span {
+  color: var(--copper);
+  font-variant-numeric: tabular-nums;
+  min-width: 18px;
+}
+.terms-toc a:hover {
+  color: var(--ink);
+  border-left-color: var(--copper);
+}
+.terms-body {
+  max-width: 760px;
+}
+.terms-section {
+  /* Keeps the heading clear of the sticky header when reached from the table of contents. */
+  scroll-margin-top: 110px;
+  padding: 0 0 36px;
+}
+.terms-section + .terms-section {
+  border-top: 1px solid var(--edge);
+  padding-top: 36px;
+}
+.terms-page .terms-section h2 {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-size: 24px;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  margin: 0 0 18px;
+}
+.terms-num {
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--edge);
+  border-radius: 999px;
+  color: var(--copper);
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.terms-section ul {
+  list-style: none;
+  margin: 0;
+  /* Lines the rules up under the heading text, past the number badge. */
+  padding: 0 0 0 50px;
+}
+.terms-section li {
+  position: relative;
+  padding-left: 20px;
+  color: var(--muted);
+  font-size: 16px;
+  line-height: 1.7;
+}
+.terms-section p {
+  margin: 0;
+  padding-left: 50px;
+  color: var(--muted);
+  font-size: 16px;
+  line-height: 1.7;
+}
+.terms-section li + li {
+  margin-top: 10px;
+}
+.terms-section li::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0.72em;
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--copper);
+}
+.terms-contact {
+  scroll-margin-top: 110px;
+  margin-top: 12px;
+  padding: 32px;
+  border: 1px solid var(--edge);
+  border-radius: 18px;
+  background: var(--panel);
+}
+.terms-page .terms-contact h2 {
+  font-size: 24px;
+  line-height: 1.3;
+  margin: 0 0 10px;
+}
+.terms-contact p {
+  color: var(--muted);
+  margin: 0 0 22px;
+}
+.terms-contact-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.terms-contact-actions .btn {
+  overflow-wrap: anywhere;
+}
+.terms-signoff {
+  margin: 32px 0 0;
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-style: italic;
+  color: var(--ink);
+}
+@media (max-width: 900px) {
+  .terms-layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+    padding-top: 32px;
+  }
+  .terms-toc {
+    display: none;
+  }
+  .terms-body {
+    max-width: none;
+  }
+}
+@media (max-width: 650px) {
+  .terms-hero {
+    padding-bottom: 28px;
+  }
+  .terms-lead {
+    font-size: 16px;
+  }
+  .terms-page .terms-section h2,
+  .terms-page .terms-contact h2 {
+    font-size: 20px;
+  }
+  .terms-num {
+    width: 32px;
+    height: 32px;
+    font-size: 12px;
+  }
+  .terms-section ul,
+  .terms-section p {
+    padding-left: 0;
+  }
+  .terms-section {
+    padding-bottom: 28px;
+  }
+  .terms-section + .terms-section {
+    padding-top: 28px;
+  }
+  .terms-contact {
+    padding: 24px 20px;
+  }
+  .terms-contact-actions .btn {
+    flex: 1 1 100%;
+  }
 }
