@@ -1,8 +1,14 @@
 import CustomerLayout from '@/components/customer-layout';
 import { LocationCard } from '@/components/site-shell';
 import { getLocations, getSettings } from '@/lib/store';
+import { locationSlug, pageMetadata } from '@/lib/seo';
 export const dynamic = 'force-dynamic';
-export const metadata = { title: 'Pickup & Delivery Areas' };
+export const metadata = pageMetadata({
+  title: 'Self Drive Car Delivery Areas in Hyderabad',
+  description:
+    'See the Hyderabad areas where we offer self-drive car pickup and doorstep delivery, and check whether your address is covered.',
+  path: '/locations',
+});
 export default async function LocationsPage() {
   const [areas, settings] = await Promise.all([getLocations(), getSettings()]);
   return (
@@ -20,7 +26,12 @@ export default async function LocationsPage() {
           </div>
           <div className="location-grid">
             {areas.map((a) => (
-              <LocationCard key={a.id} name={a.name} subtitle={a.subtitle} />
+              <LocationCard
+                key={a.id}
+                name={a.name}
+                subtitle={a.subtitle}
+                href={`/locations/${locationSlug(a.name)}`}
+              />
             ))}
           </div>
           <div className="center" style={{ marginTop: 35 }}>

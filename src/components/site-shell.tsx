@@ -194,15 +194,30 @@ export function FloatingWhatsApp({ phone }: { phone: string }) {
     </WhatsAppContact>
   );
 }
-export function LocationCard({ name, subtitle }: { name: string; subtitle?: string | null }) {
-  return (
-    <div className="panel location-card">
+export function LocationCard({
+  name,
+  subtitle,
+  href,
+}: {
+  name: string;
+  subtitle?: string | null;
+  href?: string;
+}) {
+  const content = (
+    <>
       <span className="location-pin">
         <MapPin aria-hidden="true" />
       </span>
       <strong>{name}</strong>
       {subtitle?.trim() ? <span className="location-area">{subtitle}</span> : null}
-    </div>
+    </>
+  );
+  return href ? (
+    <Link className="panel location-card" href={href}>
+      {content}
+    </Link>
+  ) : (
+    <div className="panel location-card">{content}</div>
   );
 }
 export function CarCard({ car }: { car: RatedCar }) {

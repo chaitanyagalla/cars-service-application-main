@@ -507,6 +507,14 @@ img {
 .legal-page li + li {
   margin-top: 6px;
 }
+.about-copy a {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.about-copy p + p {
+  margin-top: 12px;
+}
 .legal-page .legal-signoff {
   margin-top: 36px;
   font-weight: 600;

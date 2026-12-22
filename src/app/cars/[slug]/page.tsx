@@ -27,6 +27,14 @@ import { prisma } from '@/lib/db';
 import { getSettings } from '@/lib/store';
 import { withCarRatings } from '@/lib/car-ratings';
 import { MIN_DRIVER_AGE } from '@/lib/site-copy';
+import JsonLd from '@/components/json-ld';
+import {
+  absoluteUrl,
+  breadcrumbJsonLd,
+  businessReference,
+  pageMetadata,
+  shareImageFor,
+} from '@/lib/seo';
 export const dynamic = 'force-dynamic';
 
 const categories: Record<string, { label: string; plural: string }> = {
@@ -45,12 +53,14 @@ export async function generateMetadata({
   const { slug } = await params;
   const car = await prisma.car.findUnique({ where: { slug } });
   if (!car || !car.published) return { title: 'Car not found' };
-  return {
+  return pageMetadata({
     title: `Rent ${car.name} in Hyderabad`,
     description:
       car.description?.trim() ||
       `Self-drive ${car.name} for rent in Hyderabad from ${rupees(car.priceDay)} per day, with ${car.includedKm} km included.`,
-  };
+    path: `/cars/${car.slug}`,
+    image: shareImageFor(car.imageUrl, `${car.name} self-drive car`),
+  });
 }
 
 export default async function CarDetail({ params }: { params: Promise<{ slug: string }> }) {
@@ -143,8 +153,56 @@ export default async function CarDetail({ params }: { params: Promise<{ slug: st
     ],
   ];
 
+  const carPath = `/cars/${car.slug}`;
+  const carJsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'Product',
+    name: car.name,
+    description,
+    category: `${category.label} self-drive car rental`,
+    url: absoluteUrl(carPath),
+    image: [car.imageUrl, ...car.gallery]
+      .filter((url) => url && !/\.svg($|\?)/i.test(url))
+      .map(absoluteUrl),
+    offers: {
+      '@type': 'Offer',
+      url: absoluteUrl(carPath),
+      price: car.priceDay,
+      priceCurrency: 'INR',
+      priceSpecification: {
+        '@type': 'UnitPriceSpecification',
+        price: car.priceDay,
+        priceCurrency: 'INR',
+        referenceQuantity: { '@type': 'QuantitativeValue', value: 1, unitCode: 'DAY' },
+      },
+      availability: car.available ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
+      seller: businessReference(settings),
+    },
+    ...(car.rating != null && car.ratingCount > 0
+      ? {
+          aggregateRating: {
+            '@type': 'AggregateRating',
+            ratingValue: Number(car.rating.toFixed(1)),
+            ratingCount: car.ratingCount,
+            bestRating: 5,
+            worstRating: 1,
+          },
+        }
+      : {}),
+  };
+
   return (
     <CustomerLayout>
+      <JsonLd
+        data={[
+          carJsonLd,
+          breadcrumbJsonLd([
+            ['Home', '/'],
+            ['Cars', '/cars'],
+            [car.name, carPath],
+          ]),
+        ]}
+      />
       <section className="detail-top" aria-labelledby="car-name">
         <div className="container">
           <nav className="breadcrumb" aria-label="Breadcrumb">

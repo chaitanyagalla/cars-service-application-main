@@ -1,6 +1,6 @@
 import CustomerLayout from '@/components/customer-layout';
 import { getSettings } from '@/lib/store';
-export const metadata = { title: 'Privacy Policy' };
+export const metadata = { title: 'Privacy Policy', alternates: { canonical: '/privacy' } };
 export const dynamic = 'force-dynamic';
 export default async function Privacy() {
   const s = await getSettings();
