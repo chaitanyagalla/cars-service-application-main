@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import {
   MapPin,
@@ -19,7 +20,22 @@ import HeroScene from '@/components/hero-scene';
 import Testimonials from '@/components/testimonials';
 import { getCars, getSettings, getLocations, getFaqs, getTestimonials } from '@/lib/store';
 import { usesDefaultHeadline } from '@/lib/site-copy';
+import JsonLd from '@/components/json-ld';
+import {
+  businessJsonLd,
+  dailyPriceRange,
+  locationSlug,
+  pageMetadata,
+  websiteJsonLd,
+} from '@/lib/seo';
 export const dynamic = 'force-dynamic';
+export const metadata: Metadata = pageMetadata({
+  title: 'Self Drive Cars in Hyderabad | Luxury Self Drive Cars',
+  absoluteTitle: true,
+  description:
+    'Rent self-drive cars in Hyderabad with clear daily rates, kilometres included, pickup or doorstep delivery, and 24/7 support on call and WhatsApp.',
+  path: '/',
+});
 export default async function HomePage() {
   const [cars, settings, locations, faqs, reviews] = await Promise.all([
     getCars(),
@@ -31,6 +47,15 @@ export default async function HomePage() {
   const useReferenceHeadline = usesDefaultHeadline(settings.headline);
   return (
     <CustomerLayout>
+      <JsonLd
+        data={[
+          businessJsonLd(settings, {
+            areas: locations.map((l) => l.name),
+            priceRange: dailyPriceRange(cars.map((c) => c.priceDay)),
+          }),
+          websiteJsonLd(),
+        ]}
+      />
       <HeroScene>
         <div className="container hero-inner">
           <div className="hero-copy">
@@ -125,7 +150,12 @@ export default async function HomePage() {
           </div>
           <div className="location-grid">
             {locations.map((l) => (
-              <LocationCard key={l.id} name={l.name} subtitle={l.subtitle} />
+              <LocationCard
+                key={l.id}
+                name={l.name}
+                subtitle={l.subtitle}
+                href={`/locations/${locationSlug(l.name)}`}
+              />
             ))}
           </div>
           <div className="center delivery-action">

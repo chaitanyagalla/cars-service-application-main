@@ -6,6 +6,18 @@ const config: NextConfig = {
     // Windows Application Control can block its downloaded native SWC binary.
     agentUpgrade: process.env.NODE_ENV === 'development' ? false : 'security',
   },
+  async redirects() {
+    // Send visitors and search engines from the default Vercel address to the real domain,
+    // so Google indexes one copy of the site.
+    return [
+      {
+        source: '/:path*',
+        has: [{ type: 'host', value: 'cars-service-application-main.vercel.app' }],
+        destination: 'https://www.luxurycarshyd.in/:path*',
+        permanent: true,
+      },
+    ];
+  },
   async headers() {
     return [
       {
