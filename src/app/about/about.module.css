@@ -1,0 +1,155 @@
+/* About page layout. Colours, cards and contact rows come from the shared site styles. */
+.hero {
+  padding: 64px 0 56px;
+}
+.hero :global(.sub) {
+  margin-bottom: 40px;
+}
+.stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  max-width: 980px;
+  margin: 0 auto;
+  padding: 0;
+  list-style: none;
+}
+.stat {
+  padding: 22px 16px;
+  border: 1px solid var(--edge);
+  border-radius: 17px;
+  background: linear-gradient(180deg, var(--panel), var(--panel2));
+  text-align: center;
+}
+.statValue {
+  display: block;
+  color: var(--gold);
+  font-family: var(--font-display), serif;
+  font-size: clamp(30px, 3vw, 38px);
+  font-weight: 700;
+  line-height: 1.1;
+}
+.statLabel {
+  display: block;
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.story {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+  gap: 56px;
+  align-items: start;
+}
+.story :global(.eyebrow) {
+  justify-content: flex-start;
+}
+.story :global(.eyebrow)::before {
+  display: none;
+}
+.storyText p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 16px;
+  line-height: 1.75;
+}
+.storyText p + p {
+  margin-top: 14px;
+}
+.storyText a,
+.inlineLink {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.storyText a:hover,
+.inlineLink:hover {
+  color: var(--orange-text);
+}
+.reasonIcon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: var(--tint);
+  color: var(--gold);
+}
+.reasonIcon svg {
+  margin: 0;
+  color: inherit;
+}
+
+.steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: about-step;
+}
+.step {
+  position: relative;
+  counter-increment: about-step;
+}
+.step::after {
+  content: counter(about-step, decimal-leading-zero);
+  position: absolute;
+  top: 26px;
+  right: 28px;
+  color: var(--edge);
+  font-family: var(--font-display), serif;
+  font-size: 40px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 28px;
+  align-items: start;
+}
+/* Beats the shared .detail-card h3 margin. */
+:global(.detail-card) h3.subHeading {
+  margin-top: 28px;
+}
+.cardNote {
+  margin: 22px 0 0;
+  color: var(--muted);
+  font-size: 15px;
+}
+.contactActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 22px;
+}
+
+@media (max-width: 950px) {
+  .story,
+  .pair {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 28px;
+  }
+  .stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 600px) {
+  .hero {
+    padding: 40px 0 44px;
+  }
+  .stats {
+    gap: 12px;
+  }
+  .stat {
+    padding: 18px 10px;
+  }
+  .statLabel {
+    font-size: 13px;
+  }
+  .contactActions :global(.btn) {
+    width: 100%;
+  }
+}
