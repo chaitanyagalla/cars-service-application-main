@@ -17,6 +17,13 @@
   font-size: 36px;
   margin: 20px 0 0;
 }
+/* The editor is scrolled into view and focused when a record is opened (see admin-manager). */
+.admin-editor {
+  scroll-margin-top: 24px;
+}
+.admin-editor:focus {
+  outline: none;
+}
 .admin-layout .admin-aside {
   position: sticky;
   top: 0;

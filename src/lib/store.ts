@@ -36,9 +36,21 @@ export const getLocations = () =>
   prisma.location.findMany({ where: { active: true }, orderBy: [...locationOrderBy] });
 export const getFaqs = () =>
   prisma.faq.findMany({ where: { published: true }, orderBy: { sortOrder: 'asc' } });
-export const getTestimonials = () =>
-  prisma.testimonial.findMany({
-    where: { published: true },
+const TESTIMONIAL_LIMIT = 9;
+// Seeded demo stories use this id prefix (scripts/seed-testimonials.cjs).
+const SAMPLE_TESTIMONIAL = { id: { startsWith: 'sample-testimonial-' } };
+// Real customer reviews come first, newest first; demo stories only fill the spare places.
+export const getTestimonials = async () => {
+  const real = await prisma.testimonial.findMany({
+    where: { published: true, NOT: SAMPLE_TESTIMONIAL },
     orderBy: { createdAt: 'desc' },
-    take: 9,
+    take: TESTIMONIAL_LIMIT,
   });
+  if (real.length >= TESTIMONIAL_LIMIT) return real;
+  const samples = await prisma.testimonial.findMany({
+    where: { published: true, ...SAMPLE_TESTIMONIAL },
+    orderBy: { createdAt: 'desc' },
+    take: TESTIMONIAL_LIMIT - real.length,
+  });
+  return [...real, ...samples];
+};

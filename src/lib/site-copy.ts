@@ -18,6 +18,8 @@ export const MIN_DRIVER_AGE = 21;
 export const DEFAULT_PHONE = '+91 88977 04291';
 export const DEFAULT_WHATSAPP = '918897704291';
 export const DEFAULT_MAPS_URL = 'https://maps.app.goo.gl/Tw7nMhXY1pkKXBHr5';
+// Shown on the reviews section. Update it when the Google Business Profile rating changes.
+export const GOOGLE_RATING = 5.0;
 // Matches the Google Business listing, so name and address stay consistent for local search.
 export const DEFAULT_ADDRESS =
   'Sai Baba Temple, Press Colony, Mansoorabad, Hyderabad, Telangana 500068';
