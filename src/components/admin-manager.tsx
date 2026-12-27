@@ -280,12 +280,15 @@ export default function AdminManager({
   const [galleryUploading, setGalleryUploading] = useState(false);
   const coverInput = useRef<HTMLInputElement>(null);
   const editor = useRef<HTMLDivElement>(null);
+  // Bumped on every Edit / Add new click, so the editor is brought into view even when
+  // the same record is re-opened after the admin has scrolled away from it.
+  const [editorRequest, setEditorRequest] = useState(0);
   useEffect(() => {
-    if (editing !== null && window.matchMedia('(max-width: 760px)').matches) {
-      editor.current?.scrollIntoView({ block: 'start' });
-      editor.current?.focus({ preventScroll: true });
-    }
-  }, [editing]);
+    if (!editorRequest || !editor.current) return;
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    editor.current.scrollIntoView({ block: 'start', behavior: reduceMotion ? 'auto' : 'smooth' });
+    editor.current.focus({ preventScroll: true });
+  }, [editorRequest]);
   const [cropFile, setCropFile] = useState<File | null>(null);
   const [openingCrop, setOpeningCrop] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
@@ -320,6 +323,7 @@ export default function AdminManager({
             : {}),
         };
     setEditing(row?.id || 'new');
+    setEditorRequest((n) => n + 1);
     setForm(next);
     setOriginalForm(next);
     setFieldErrors({});

@@ -35,12 +35,89 @@
 .featured {
   position: relative;
   display: flex;
+  flex-direction: column;
   min-width: 0;
   overflow: hidden;
   border: 1px solid color-mix(in srgb, var(--copper) 45%, var(--edge));
   border-radius: 20px;
   background: linear-gradient(135deg, #23364b, var(--panel) 72%);
+}
+/* The rotating part of the card; the Google strip below it stays still. */
+.slide {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  border-radius: inherit;
   touch-action: pan-y;
+}
+/* The card clips overflow, so draw the focus ring inside it. */
+.slide:focus-visible {
+  outline-offset: -4px;
+}
+.google {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 36px;
+  border-top: 1px solid color-mix(in srgb, var(--copper) 30%, var(--edge));
+  background: color-mix(in srgb, var(--bg) 45%, transparent);
+}
+.googleMark {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 2px 10px rgb(0 0 0 / 25%);
+}
+.googleScore {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.googleRating {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.googleRating strong {
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.googleLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  padding: 9px 16px;
+  border: 1px solid color-mix(in srgb, var(--copper) 60%, transparent);
+  border-radius: 999px;
+  color: var(--copper);
+  font-size: 13px;
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+  transition:
+    background 200ms ease,
+    border-color 200ms ease,
+    color 200ms ease;
+}
+.googleLink svg {
+  transition: transform 200ms ease;
+}
+.googleLink:hover {
+  border-color: var(--copper);
+  background: var(--copper);
+  color: var(--bg);
+}
+.googleLink:hover svg {
+  transform: translate(2px, -2px);
 }
 .watermark {
   position: absolute;
@@ -85,6 +162,37 @@
   line-height: 1.45;
   letter-spacing: -0.4px;
   overflow-wrap: anywhere;
+}
+.story blockquote[data-length='medium'] p {
+  font-size: clamp(20px, 1.75vw, 25px);
+}
+.story blockquote[data-length='long'] p {
+  font-size: clamp(18px, 1.45vw, 21px);
+  line-height: 1.6;
+}
+/* Long reviews open at six lines; "Read full review" shows the rest. */
+.clamped {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 6;
+  overflow: hidden;
+}
+.more {
+  align-self: flex-start;
+  margin: -14px 0 24px;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: var(--copper);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+.more:hover {
+  color: var(--ink);
 }
 .person {
   display: flex;
@@ -304,6 +412,9 @@
   .story {
     padding: 28px 30px 0;
   }
+  .google {
+    padding-inline: 30px;
+  }
   .story blockquote {
     min-height: 120px;
     margin-block: 24px;
@@ -311,6 +422,12 @@
   .story blockquote p {
     font-size: clamp(24px, 3.2vw, 28px);
     line-height: 1.5;
+  }
+  .story blockquote[data-length='medium'] p {
+    font-size: clamp(20px, 2.6vw, 23px);
+  }
+  .story blockquote[data-length='long'] p {
+    font-size: clamp(17px, 2.2vw, 19px);
   }
   .previews {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -372,6 +489,18 @@
   .story {
     padding: 22px 22px 0;
   }
+  .google {
+    gap: 10px;
+    padding: 12px 22px;
+  }
+  .googleMark {
+    width: 30px;
+    height: 30px;
+  }
+  .googleLink {
+    padding: 8px 12px;
+    font-size: 12px;
+  }
   .story blockquote {
     flex: initial;
     min-height: 180px;
@@ -381,6 +510,15 @@
     font-size: clamp(19px, 4.8vw, 22px);
     line-height: 1.5;
     letter-spacing: -0.2px;
+  }
+  .story blockquote[data-length='medium'] p {
+    font-size: clamp(17px, 4.4vw, 19px);
+  }
+  .story blockquote[data-length='long'] p {
+    font-size: 16px;
+  }
+  .more {
+    margin: -10px 0 18px;
   }
   .person {
     gap: 10px;
@@ -509,8 +647,23 @@
   .story {
     padding: 20px 18px 0;
   }
+  /* Too narrow for one row: the link drops below the rating at full width. */
+  .google {
+    flex-wrap: wrap;
+    padding-inline: 18px;
+  }
+  .googleLink {
+    flex-basis: 100%;
+    justify-content: center;
+  }
   .story blockquote p {
     font-size: 18px;
+  }
+  .story blockquote[data-length='medium'] p {
+    font-size: 16px;
+  }
+  .story blockquote[data-length='long'] p {
+    font-size: 15px;
   }
   .story blockquote {
     min-height: 216px;
@@ -562,8 +715,13 @@
   }
   .preview,
   .previewTop > svg,
-  .navigation button {
+  .navigation button,
+  .googleLink,
+  .googleLink svg {
     transition: none;
+  }
+  .googleLink:hover svg {
+    transform: none;
   }
   .preview:hover,
   .preview:hover .previewTop > svg {

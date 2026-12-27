@@ -2,7 +2,17 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Testimonial } from '@prisma/client';
-import { ArrowLeft, ArrowRight, BadgeCheck, CarFront, MapPin, Quote, Star } from 'lucide-react';
+import {
+  ArrowLeft,
+  ArrowRight,
+  ArrowUpRight,
+  BadgeCheck,
+  CarFront,
+  MapPin,
+  Quote,
+  Star,
+} from 'lucide-react';
+import { GOOGLE_RATING } from '@/lib/site-copy';
 import styles from './testimonials.module.css';
 
 type Review = Pick<
@@ -22,14 +32,14 @@ function initials(name: string) {
     .join('');
 }
 
-function Stars({ rating }: { rating: number }) {
+function Stars({ rating, size = 15 }: { rating: number; size?: number }) {
   const value = Math.max(1, Math.min(5, Math.round(rating)));
   return (
     <span className={styles.stars} role="img" aria-label={`${value} out of 5 stars`}>
       {Array.from({ length: 5 }, (_, index) => (
         <Star
           key={index}
-          size={15}
+          size={size}
           fill={index < value ? 'currentColor' : 'none'}
           aria-hidden="true"
         />
@@ -38,7 +48,38 @@ function Stars({ rating }: { rating: number }) {
   );
 }
 
-export default function Testimonials({ reviews }: { reviews: Review[] }) {
+// Google's "G" mark, used only to attribute the rating and link to the Google listing.
+function GoogleMark() {
+  return (
+    <svg viewBox="0 0 48 48" width="18" height="18" aria-hidden="true" focusable="false">
+      <path
+        fill="#4285F4"
+        d="M45.12 24.5c0-1.56-.14-3.06-.4-4.5H24v8.51h11.84c-.51 2.75-2.06 5.08-4.39 6.64v5.52h7.11c4.16-3.83 6.56-9.47 6.56-16.17z"
+      />
+      <path
+        fill="#34A853"
+        d="M24 46c5.94 0 10.92-1.97 14.56-5.33l-7.11-5.52c-1.97 1.32-4.49 2.1-7.45 2.1-5.73 0-10.58-3.87-12.31-9.07H4.34v5.7C7.96 41.07 15.4 46 24 46z"
+      />
+      <path
+        fill="#FBBC05"
+        d="M11.69 28.18c-.44-1.32-.69-2.73-.69-4.18s.25-2.86.69-4.18v-5.7H4.34A21.99 21.99 0 0 0 2 24c0 3.55.85 6.91 2.34 9.88l7.35-5.7z"
+      />
+      <path
+        fill="#EA4335"
+        d="M24 10.75c3.23 0 6.13 1.11 8.41 3.29l6.31-6.31C34.91 4.18 29.93 2 24 2 15.4 2 7.96 6.93 4.34 14.12l7.35 5.7c1.73-5.2 6.58-9.07 12.31-9.07z"
+      />
+    </svg>
+  );
+}
+
+export default function Testimonials({
+  reviews,
+  googleUrl,
+}: {
+  reviews: Review[];
+  /** The business's Google Maps listing, where all reviews can be read. */
+  googleUrl: string;
+}) {
   const [selection, setSelection] = useState({ page: 0, featured: 0 });
   const [mobile, setMobile] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(true);
@@ -47,14 +88,18 @@ export default function Testimonials({ reviews }: { reviews: Review[] }) {
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
   const [direction, setDirection] = useState<'next' | 'previous'>('next');
+  // Id of the long review opened with "Read full review"; any other review shows clamped.
+  const [expanded, setExpanded] = useState<string | null>(null);
   const section = useRef<HTMLElement>(null);
   const touch = useRef<{ x: number; y: number } | null>(null);
   const perPage = mobile ? 1 : REVIEWS_PER_PAGE;
   const pageCount = Math.max(1, Math.ceil(reviews.length / perPage));
-  const rotating = mobile && !reducedMotion && !hovered && !focused && inView && pageVisible;
+  const rotating =
+    mobile && !reducedMotion && !hovered && !focused && !expanded && inView && pageVisible;
   const move = useCallback(
     (step: number) => {
       if (pageCount < 2) return;
+      setExpanded(null);
       setDirection(step > 0 ? 'next' : 'previous');
       setSelection((current) => ({
         page: ((current.page % pageCount) + step + pageCount) % pageCount,
@@ -111,6 +156,9 @@ export default function Testimonials({ reviews }: { reviews: Review[] }) {
   const active = start + Math.min(selection.featured, group.length - 1);
   const review = reviews[active];
   const sample = review.id.startsWith('sample-testimonial-');
+  // Longer reviews get smaller type, so one long review doesn't stretch the whole section.
+  const length = review.text.length > 320 ? 'long' : review.text.length > 160 ? 'medium' : 'short';
+  const open = expanded === review.id;
   const previews = group.map((_, index) => start + index).filter((index) => index !== active);
 
   return (
@@ -136,66 +184,113 @@ export default function Testimonials({ reviews }: { reviews: Review[] }) {
         </div>
 
         <div className={styles.layout} data-single={reviews.length === 1}>
-          <div
-            className={styles.featured}
-            role="region"
-            aria-label="Featured testimonial"
-            aria-roledescription="carousel"
-            aria-live={rotating ? 'off' : 'polite'}
-            aria-atomic="true"
-            tabIndex={pageCount > 1 ? 0 : undefined}
-            onKeyDown={(event) => {
-              if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
-              event.preventDefault();
-              move(event.key === 'ArrowRight' ? 1 : -1);
-            }}
-            onPointerDown={(event) => {
-              if (event.pointerType === 'touch')
-                touch.current = { x: event.clientX, y: event.clientY };
-            }}
-            onPointerCancel={() => {
-              touch.current = null;
-            }}
-            onPointerUp={(event) => {
-              const start = touch.current;
-              touch.current = null;
-              if (!start) return;
-              const dx = event.clientX - start.x;
-              if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(event.clientY - start.y))
-                move(dx < 0 ? 1 : -1);
-            }}
-          >
-            <Quote className={styles.watermark} size={180} strokeWidth={0.65} aria-hidden="true" />
-            <div className={`${styles.story} ${mobile ? styles[direction] : ''}`} key={review.id}>
-              <div className={styles.cardTop}>
-                <Stars rating={review.rating} />
-              </div>
-              <blockquote>
-                <p>“{review.text}”</p>
-              </blockquote>
-              <div className={styles.person}>
-                <span className={styles.avatar} aria-hidden="true">
-                  {initials(review.name)}
-                </span>
-                <div className={styles.identity}>
-                  <strong>{review.name}</strong>
-                  {review.area && (
-                    <span>
-                      <MapPin size={12} aria-hidden="true" /> {review.area}
+          <div className={styles.featured}>
+            <div
+              className={styles.slide}
+              role="region"
+              aria-label="Featured testimonial"
+              aria-roledescription="carousel"
+              aria-live={rotating ? 'off' : 'polite'}
+              aria-atomic="true"
+              tabIndex={pageCount > 1 ? 0 : undefined}
+              onKeyDown={(event) => {
+                if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+                event.preventDefault();
+                move(event.key === 'ArrowRight' ? 1 : -1);
+              }}
+              onPointerDown={(event) => {
+                if (event.pointerType === 'touch')
+                  touch.current = { x: event.clientX, y: event.clientY };
+              }}
+              onPointerCancel={() => {
+                touch.current = null;
+              }}
+              onPointerUp={(event) => {
+                const start = touch.current;
+                touch.current = null;
+                if (!start) return;
+                const dx = event.clientX - start.x;
+                if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(event.clientY - start.y))
+                  move(dx < 0 ? 1 : -1);
+              }}
+            >
+              <Quote
+                className={styles.watermark}
+                size={180}
+                strokeWidth={0.65}
+                aria-hidden="true"
+              />
+              <div className={`${styles.story} ${mobile ? styles[direction] : ''}`} key={review.id}>
+                <div className={styles.cardTop}>
+                  <Stars rating={review.rating} />
+                </div>
+                <blockquote data-length={length}>
+                  <p
+                    id={`review-text-${review.id}`}
+                    className={length === 'long' && !open ? styles.clamped : undefined}
+                  >
+                    “{review.text}”
+                  </p>
+                </blockquote>
+                {length === 'long' && (
+                  <button
+                    className={styles.more}
+                    type="button"
+                    aria-expanded={open}
+                    aria-controls={`review-text-${review.id}`}
+                    onClick={() => setExpanded(open ? null : review.id)}
+                  >
+                    {open ? 'Show less' : 'Read full review'}
+                  </button>
+                )}
+                <div className={styles.person}>
+                  <span className={styles.avatar} aria-hidden="true">
+                    {initials(review.name)}
+                  </span>
+                  <div className={styles.identity}>
+                    <strong>{review.name}</strong>
+                    {review.area && (
+                      <span>
+                        <MapPin size={12} aria-hidden="true" /> {review.area}
+                      </span>
+                    )}
+                  </div>
+                  {review.verified && !sample && (
+                    <span className={styles.verified}>
+                      <BadgeCheck size={15} aria-hidden="true" /> Staff verified
                     </span>
                   )}
                 </div>
-                {review.verified && !sample && (
-                  <span className={styles.verified}>
-                    <BadgeCheck size={15} aria-hidden="true" /> Staff verified
-                  </span>
+                {review.carName && (
+                  <div className={styles.car}>
+                    <CarFront size={16} aria-hidden="true" /> {review.carName}
+                  </div>
                 )}
               </div>
-              {review.carName && (
-                <div className={styles.car}>
-                  <CarFront size={16} aria-hidden="true" /> {review.carName}
-                </div>
-              )}
+            </div>
+            <div className={styles.google}>
+              <span className={styles.googleMark}>
+                <GoogleMark />
+              </span>
+              <span
+                className={styles.googleScore}
+                role="img"
+                aria-label={`Rated ${GOOGLE_RATING.toFixed(1)} out of 5 on Google`}
+              >
+                <span className={styles.googleRating} aria-hidden="true">
+                  <strong>{GOOGLE_RATING.toFixed(1)}</strong>
+                  <Stars rating={GOOGLE_RATING} size={13} />
+                </span>
+              </span>
+              <a
+                className={styles.googleLink}
+                href={googleUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Read all reviews on Google (opens in a new tab)"
+              >
+                Read all reviews <ArrowUpRight size={15} aria-hidden="true" />
+              </a>
             </div>
           </div>
 
