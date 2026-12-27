@@ -189,7 +189,7 @@ export default async function HomePage() {
           </div>
         </div>
       </section>
-      <Testimonials reviews={reviews} />
+      <Testimonials reviews={reviews} googleUrl={settings.mapsUrl} />
       <section className="office-section" id="office" aria-labelledby="office-heading">
         <div className="container">
           <div className="office-heading">
