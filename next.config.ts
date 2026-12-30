@@ -16,6 +16,13 @@ const config: NextConfig = {
         destination: 'https://www.luxurycarshyd.in/:path*',
         permanent: true,
       },
+      // Earlier addresses that Google has already crawled: an old spelling of the area, and
+      // two cars whose addresses did not match the car (an Audi A6 and an XUV 700).
+      ...[
+        ['/locations/khairathabad', '/locations/khairatabad'],
+        ['/cars/bmw-x5', '/cars/audi-a6'],
+        ['/cars/mahindra-xuv-500', '/cars/mahindra-xuv-700'],
+      ].map(([source, destination]) => ({ source, destination, permanent: true })),
     ];
   },
   async headers() {

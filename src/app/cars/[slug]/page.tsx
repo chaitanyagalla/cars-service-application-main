@@ -53,11 +53,21 @@ export async function generateMetadata({
   const { slug } = await params;
   const car = await prisma.car.findUnique({ where: { slug } });
   if (!car || !car.published) return { title: 'Car not found' };
+  // Worded like the searches people make ("self drive ertiga on rent"), with the facts a
+  // searcher compares: price, included kilometres, seats, fuel and gearbox.
+  const price = car.priceDay > 0 ? rupees(car.priceDay) : '';
+  const specs = [`${car.seats}-seater`, car.fuel, car.transmission]
+    .map((s) =>
+      s
+        .trim()
+        .toLowerCase()
+        .replace(/\bcng\b/g, 'CNG'),
+    )
+    .filter(Boolean)
+    .join(', ');
   return pageMetadata({
-    title: `Rent ${car.name} in Hyderabad`,
-    description:
-      car.description?.trim() ||
-      `Self-drive ${car.name} for rent in Hyderabad from ${rupees(car.priceDay)} per day, with ${car.includedKm} km included.`,
+    title: `Self Drive ${car.name} on Rent in Hyderabad${price ? ` – ${price}/day` : ''}`,
+    description: `Rent a self-drive ${car.name} in Hyderabad${price ? ` from ${price} per day` : ''} with ${car.includedKm} km included. ${specs.charAt(0).toUpperCase()}${specs.slice(1)}. Pickup or doorstep delivery and 24/7 WhatsApp support.`,
     path: `/cars/${car.slug}`,
     image: shareImageFor(car.imageUrl, `${car.name} self-drive car`),
   });
