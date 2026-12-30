@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import type { SiteSettings } from '@prisma/client';
 import { carSlugFromName } from './car-slugs';
-import { BRAND_NAME, DEFAULT_ADDRESS, INSTAGRAM_URL } from './site-copy';
+import { BRAND_ALIASES, BRAND_NAME, DEFAULT_ADDRESS, INSTAGRAM_URL } from './site-copy';
 
 // Public site address used for canonical links, the sitemap and structured data.
 // A trailing slash in the environment value is ignored, so URLs never contain "//".
@@ -122,6 +122,7 @@ export function businessJsonLd(
     '@type': 'AutoRental',
     '@id': BUSINESS_ID,
     name: settings.businessName,
+    alternateName: BRAND_ALIASES.filter((alias) => alias !== settings.businessName),
     url: absoluteUrl('/'),
     logo: absoluteUrl('/logo.jpeg'),
     image: absoluteUrl('/logo.jpeg'),
@@ -150,6 +151,7 @@ export const websiteJsonLd = () => ({
   '@context': 'https://schema.org',
   '@type': 'WebSite',
   name: BRAND_NAME,
+  alternateName: BRAND_ALIASES,
   url: absoluteUrl('/'),
   publisher: { '@id': BUSINESS_ID },
 });

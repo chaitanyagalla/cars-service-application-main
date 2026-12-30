@@ -1,5 +1,8 @@
 // Default customer-facing copy. Admin settings override these once saved.
 export const BRAND_NAME = 'Luxury Self Drive Cars';
+// Other names people use for the business, such as the domain name. Listed in structured data
+// so Google can connect searches for them to this site.
+export const BRAND_ALIASES = ['LuxuryCarsHyd', 'Luxury Cars Hyd', 'luxurycarshyd.in'];
 
 export const DEFAULT_HEADLINE = 'Freedom to drive. On your own schedule.';
 export const DEFAULT_DESCRIPTION =
